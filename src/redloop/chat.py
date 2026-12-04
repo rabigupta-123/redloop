@@ -3065,7 +3065,7 @@ def register_chat_routes(
                         is_new=False,
                     )
 
-            conf = float(intent.get("confidence", 0.0))
+            conf = float(intent.get("confidence") or 0.0)
             if attachment_names:
                 is_explicit_metadata = action_name == "file_metadata_analysis" and any(
                     k in prompt.lower() for k in (

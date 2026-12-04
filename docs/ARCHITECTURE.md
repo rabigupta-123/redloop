@@ -129,7 +129,7 @@ Held-out dataset immutability is strictly enforced (`tests/fixtures/eval/intent_
 
 ## 5. Component Inventory
 
-Total inspected modules: **165**
+Total inspected modules: **169**
 
 | Module | Purpose / Docstring | Public API | Tests | Coverage |
 | :--- | :--- | :--- | :--- | :--- |
@@ -148,6 +148,7 @@ Total inspected modules: **165**
 | `src/redloop/assessment/attack_reconstruction.py` | REDLOOP Phase 10 — Process Lineage & Attack Graph Reconstruction Engine. | `LineageEdgeType, ProcessNode, ProcessEdge, ProcessLineageGraph, AttackReconstructionEngine, calculate_shannon_entropy...` | `tests/integration/ or suite` | 92.6% |
 | `src/redloop/assessment/capability.py` | Runtime detection of security tools and assessment engine capabilities. | `ToolStatus, CapabilityMatrix, get_capabilities` | `tests/integration/ or suite` | 89.6% |
 | `src/redloop/assessment/case_management.py` | REDLOOP Incident Case Management & Investigation Tracking Engine (Phase 7 & Phase 7.1). | `IntegrityResultStatus, CheckpointResultStatus, IntegrityStatus, CaseStatus, CaseSeverity, CasePriority...` | `tests/integration/ or suite` | 83.2% |
+| `src/redloop/assessment/confidence_engine.py` | Mathematical Confidence Engine for REDLOOP. | `calculate_evidence_confidence, classify_message_confidence, calculate_brier_score, calculate_expected_calibration_error` | `tests/integration/ or suite` | N/A |
 | `src/redloop/assessment/config_engine.py` | Static configuration, container, and cloud policy security engine for RedLoop. | `ConfigEngine` | `tests/integration/ or suite` | 54.0% |
 | `src/redloop/assessment/context_resolver.py` | Request-Scoped Context Structure and Explicit Target Resolution Architecture. | `RequestContext, TargetResolver` | `tests/integration/ or suite` | 83.1% |
 | `src/redloop/assessment/controlled_runner.py` | Controlled, scope-enforced tool execution layer for REDLOOP. | `ToolExecutionResult, ControlledToolRunner` | `tests/integration/ or suite` | 41.8% |
@@ -278,6 +279,9 @@ Total inspected modules: **165**
 | `src/redloop/sandbox.py` | DockerSandbox: isolated code execution for RedLoop's self-healing loop. | `ExecutionResult, DockerSandbox, validate_network_policy, build_sandbox_image` | `tests/test_sandbox.py` | 82.1% |
 | `src/redloop/scope.py` | ScopeManager: the authorization gate for every RedLoop action. | `UnauthorizedTargetError, ScopeEntry, ScopeFile, ScopeManager, sign_scope, verify_scope` | `tests/test_scope.py` | 83.5% |
 | `src/redloop/shodan_client.py` | Public export for ShodanEngine. | `` | `tests/integration/ or suite` | 0.0% |
+| `src/redloop/terminal/__init__.py` | REDLOOP Real Interactive Terminal & PTY Subsystem. | `` | `tests/integration/ or suite` | N/A |
+| `src/redloop/terminal/pty_session.py` | Interactive PTY Session Manager for REDLOOP. | `TerminalSession, TerminalSessionManager, shutil_which, get_terminal_session_manager` | `tests/integration/ or suite` | N/A |
+| `src/redloop/terminal/router_terminal.py` | FastAPI Router for Real Interactive Terminal Sessions. | `CreateSessionRequest, ResizeRequest, SignalRequest, WriteRequest, create_terminal_session, list_terminal_sessions...` | `tests/integration/ or suite` | N/A |
 | `src/redloop/threat_intel.py` | Threat Intelligence and Vulnerability Orchestration Engine for REDLOOP. | `ThreatIntelResult, ThreatIntelEngine, get_threat_intel_engine` | `tests/integration/ or suite` | 53.2% |
 | `src/redloop/tls.py` | Read-only TLS configuration and certificate inspection for explicitly scoped targets. | `TLSError, UnsafeTLSTargetError, TLSConnectionError, TLSCertificateInfo, TLSFinding, TLSReport...` | `tests/test_tls.py` | 62.5% |
 | `src/redloop/transport.py` | Hardened HTTP transport and clients for RedLoop. | `SecurityTransportError, BlockedDestinationError, DNSRebindingError, HardenedSyncBackend, HardenedAsyncBackend, HardenedHTTPTransport...` | `tests/integration/ or suite` | N/A |
@@ -303,7 +307,7 @@ Total inspected modules: **165**
 
 ## 6. Route Inventory (REST & WebSocket Endpoints)
 
-Total declared endpoints: **259**
+Total declared endpoints: **284**
 
 | Method | Path | Handler | Auth Requirements | Audit Trail |
 | :--- | :--- | :--- | :--- | :--- |
@@ -503,6 +507,14 @@ Total declared endpoints: **259**
 | `POST` | `/api/terminal/cancel` | `cancel_terminal_command_endpoint` | Loopback Only | HMAC Audit Ledger |
 | `GET` | `/api/terminal/environments` | `get_terminal_environments` | Loopback Only | HMAC Audit Ledger |
 | `POST` | `/api/terminal/execute` | `execute_terminal_command` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/api/terminal/sessions` | `list_terminal_sessions` | Loopback Only | HMAC Audit Ledger |
+| `POST` | `/api/terminal/sessions` | `create_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `DELETE` | `/api/terminal/sessions/{session_id}` | `close_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/api/terminal/sessions/{session_id}` | `get_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `POST` | `/api/terminal/sessions/{session_id}/resize` | `resize_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `POST` | `/api/terminal/sessions/{session_id}/signal` | `signal_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `POST` | `/api/terminal/sessions/{session_id}/write` | `write_to_terminal_session` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/api/terminal/ws/{session_id}` | `terminal_websocket_endpoint` | Loopback Only | HMAC Audit Ledger |
 | `GET` | `/api/threat-intel/cve/{cve_id}` | `query_cve_threat_intel` | Loopback Only | None |
 | `GET` | `/api/threat-intel/ip/{ip}` | `query_ip_threat_intel` | Loopback Only | None |
 | `POST` | `/api/threat-intel/virustotal` | `virustotal_lookup` | Loopback Only | None |
@@ -553,11 +565,14 @@ Total declared endpoints: **259**
 | `GET` | `/api/workbench/tools` | `list_workbench_tools` | Loopback Only | None |
 | `GET` | `/chat` | `chat_page` | Loopback Only | HMAC Audit Ledger |
 | `POST` | `/chat` | `send_message` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/command-center` | `dashboard` | Loopback Only | None |
+| `GET` | `/evidence` | `dashboard` | Loopback Only | None |
 | `GET` | `/favicon.ico` | `favicon` | Loopback Only | None |
 | `GET` | `/health` | `health_check` | Loopback Only | None |
 | `GET` | `/healthz` | `health_check` | Loopback Only | None |
 | `GET` | `/openapi.json` | `openapi` | Loopback Only | None |
-| `GET` | `/performance` | `performance_page` | Loopback Only | None |
+| `GET` | `/overview` | `dashboard` | Loopback Only | None |
+| `GET` | `/performance` | `performance_redirect` | Loopback Only | None |
 | `GET` | `/readyz` | `ready_check` | Loopback Only | None |
 | `GET` | `/report/html` | `report_html` | Loopback Only | None |
 | `GET` | `/report/json` | `report_json` | Loopback Only | None |
@@ -565,7 +580,21 @@ Total declared endpoints: **259**
 | `GET` | `/report/md` | `report_md` | Loopback Only | None |
 | `GET` | `/report/pdf` | `report_pdf` | Loopback Only | None |
 | `GET` | `/report/pptx` | `report_pptx` | Loopback Only | None |
-| `GET` | `/workbench` | `workbench_page` | Loopback Only | None |
+| `GET` | `/reports` | `dashboard` | Loopback Only | None |
+| `GET` | `/settings` | `dashboard` | Loopback Only | None |
+| `GET` | `/soc` | `dashboard` | Loopback Only | None |
+| `GET` | `/terminal` | `dashboard` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/workbench` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/api-security` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/assessment` | `dashboard` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/workbench/copilot` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/evidence` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/forensics` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/osint` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/recon` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/reporting` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/security` | `dashboard` | Loopback Only | None |
+| `GET` | `/workbench/web-security` | `dashboard` | Loopback Only | None |
 
 ---
 

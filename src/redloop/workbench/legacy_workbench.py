@@ -12789,30 +12789,12 @@ def register_workbench_routes(
 
 
 
-    @app.get("/workbench", response_class=HTMLResponse)
-
-
-
+    # Legacy standalone workbench page handler (deprecated in favor of unified dashboard)
     def workbench_page():
-
-
-
         return HTMLResponse(
-
-
-
             _HTML_TEMPLATE.replace("__CSP_HASH__", WORKBENCH_SCRIPT_CSP_HASH)
-
-
-
             .replace("{csp_hash}", WORKBENCH_SCRIPT_CSP_HASH)
-
-
-
             .replace("{script_content}", _WORKBENCH_SCRIPT)
-
-
-
         )
 
 

@@ -363,6 +363,8 @@ class TaskOrchestrator:
                 "operational_verb": has_operational_verb,
                 "explanation_phrasing": is_explanation,
             }
+            from redloop.assessment.confidence_engine import classify_message_confidence
+
             if intent_name != "GENERAL_CHAT":
                 # Calibrated additive evidence score, capped below certainty.
                 score = 0.50
@@ -370,16 +372,38 @@ class TaskOrchestrator:
                 score += 0.14 if has_operational_verb else 0.0
                 score += 0.10 if has_context_ref else 0.0
                 score += 0.08 if has_context_id else 0.0
-                res["confidence"] = round(min(score, 0.98), 2)
+                conf_meta = classify_message_confidence(
+                    prompt=prompt,
+                    intent_name=intent_name,
+                    classifier_score=round(min(score, 0.98), 2),
+                )
             elif is_explanation:
                 score = 0.58
                 score += 0.10 if prompt_lower.endswith("?") else 0.0
                 score += 0.07 if len(prompt_lower.split()) >= 4 else 0.0
-                res["confidence"] = round(min(score, 0.80), 2)
+                conf_meta = classify_message_confidence(
+                    prompt=prompt,
+                    intent_name="GENERAL_CHAT",
+                    is_explanation=True,
+                    classifier_score=round(min(score, 0.80), 2),
+                )
             else:
-                # Ambiguous conversational input is intentionally low-confidence.
-                res["confidence"] = 0.32 + (0.05 if has_target else 0.0)
+                conf_meta = classify_message_confidence(
+                    prompt=prompt,
+                    intent_name="GENERAL_CHAT",
+                    is_explanation=False,
+                )
+
+            res["confidence"] = conf_meta["confidence"]
+            res["confidence_display"] = conf_meta["confidence_display"]
+            res["confidence_type"] = conf_meta["confidence_type"]
             res["confidence_factors"] = factors
+        else:
+            if "confidence_display" not in res:
+                if res.get("confidence") is None:
+                    res["confidence_display"] = "N/A"
+                else:
+                    res["confidence_display"] = f"{int(round(float(res['confidence']) * 100))}%"
         return res
 
     def _parse_intent_raw(self, prompt: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -936,8 +960,9 @@ class TaskOrchestrator:
     ) -> dict[str, Any]:
         """Execute or route a multi-step task and return formatted Markdown, structured state, and classified intent."""
         intent = self.parse_intent(prompt, context)
-        conf = float(intent.get("confidence", 1.0))
-        if conf < 0.5:
+        raw_conf = intent.get("confidence")
+        conf = float(raw_conf) if raw_conf is not None else None
+        if conf is not None and conf < 0.5 and intent.get("intent") != "GENERAL_CHAT":
             try:
                 from redloop.assessment.evaluation import get_review_queue
                 get_review_queue().add(

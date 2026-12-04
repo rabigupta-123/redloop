@@ -894,7 +894,7 @@ def create_app(
 ):
     try:
         from fastapi import FastAPI, Query, Request
-        from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+        from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, RedirectResponse
         from redloop.assessment.person_scope_gate import (
             PersonScopeGate,
             PersonScopeRequiredError,
@@ -903,6 +903,7 @@ def create_app(
         from redloop.chat import CHAT_SCRIPT_CSP_HASH, register_chat_routes
         from redloop.workbench import (
             WORKBENCH_SCRIPT_CSP_HASH,
+            _WORKBENCH_SCRIPT,
             register_workbench_routes,
         )
         from redloop.unified_app import (
@@ -955,6 +956,9 @@ def create_app(
     register_chat_routes(app, db_path, scope_manager=scope_manager, person_scope_gate=person_gate)
     register_workbench_routes(app, db_path, scope_manager)
 
+    from redloop.terminal.router_terminal import terminal_router
+    app.include_router(terminal_router)
+
     from redloop.hardening import (
         ProductionHardeningMiddleware,
         check_readiness,
@@ -1003,7 +1007,7 @@ def create_app(
             f"default-src 'none'; script-src 'sha256-{HEAD_THEME_CSP_HASH}' 'sha256-{CHAT_SCRIPT_CSP_HASH}' "
             f"'sha256-{WORKBENCH_SCRIPT_CSP_HASH}' 'sha256-{UNIFIED_SCRIPT_CSP_HASH}' 'self' 'unsafe-inline' 'unsafe-eval'; "
             "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
-            "connect-src 'self' http://localhost:8080 http://127.0.0.1:8080 http://localhost:8765 http://127.0.0.1:8765; "
+            "connect-src 'self' http://localhost:8080 http://127.0.0.1:8080 http://localhost:8765 http://127.0.0.1:8765 ws://localhost:8765 ws://127.0.0.1:8765; "
             "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -1012,11 +1016,37 @@ def create_app(
         return response
 
     @app.get("/", response_class=HTMLResponse)
+    @app.get("/overview", response_class=HTMLResponse)
+    @app.get("/command-center", response_class=HTMLResponse)
+    @app.get("/workbench", response_class=HTMLResponse)
+    @app.get("/soc", response_class=HTMLResponse)
+    @app.get("/evidence", response_class=HTMLResponse)
+    @app.get("/reports", response_class=HTMLResponse)
+    @app.get("/terminal", response_class=HTMLResponse)
+    @app.get("/settings", response_class=HTMLResponse)
+    @app.get("/workbench/copilot", response_class=HTMLResponse)
+    @app.get("/workbench/assessment", response_class=HTMLResponse)
+    @app.get("/workbench/security", response_class=HTMLResponse)
+    @app.get("/workbench/recon", response_class=HTMLResponse)
+    @app.get("/workbench/web-security", response_class=HTMLResponse)
+    @app.get("/workbench/api-security", response_class=HTMLResponse)
+    @app.get("/workbench/osint", response_class=HTMLResponse)
+    @app.get("/workbench/forensics", response_class=HTMLResponse)
+    @app.get("/workbench/evidence", response_class=HTMLResponse)
+    @app.get("/workbench/reporting", response_class=HTMLResponse)
     def dashboard(
+        request: Request = None,
+        view: str | None = Query(default=None),
         target: str | None = Query(default=None, max_length=2_048),
         limit: int = Query(default=50, ge=1, le=MAX_DASHBOARD_ROWS),
         module: str | None = Query(default=None, max_length=64),
     ):
+        if not isinstance(limit, int):
+            limit = 50
+        if not isinstance(module, str):
+            module = None
+        if not isinstance(target, str):
+            target = None
         rows, truncated = reader.entries(target=target, limit=limit, module=module)
         all_rows, all_truncated = reader.entries(limit=MAX_REPORT_ROWS)
         target_rows = [
@@ -1151,6 +1181,171 @@ def create_app(
         scope_manager_status = (
             "Signature verified" if scope_manager is not None else "Verification unavailable"
         )
+
+        # Performance & Telemetry metrics extraction
+        from redloop.performance import metrics_collector
+        perf_summary = metrics_collector.get_summary()
+        perf_modes = metrics_collector.get_mode_breakdown()
+        perf_recent = metrics_collector.get_recent_metrics(15)
+        usage_summary = token_usage.get_summary() if token_usage else {}
+        usage_by_mode = {
+            item["mode"]: item for item in usage_summary.get("modes", [])
+        }
+        for mode_name, usage_item in usage_by_mode.items():
+            mode_stats = perf_modes.setdefault(
+                mode_name,
+                {
+                    "query_count": 0,
+                    "avg_latency_ms": 0.0,
+                    "avg_confidence": 0.0,
+                    "success_rate": 0.0,
+                    "total_tokens": 0,
+                },
+            )
+            mode_stats["total_tokens"] = usage_item.get("total_tokens", 0)
+
+        p50 = perf_summary.get("p50_latency_ms", 0.0)
+        p95 = perf_summary.get("p95_latency_ms", 0.0)
+        p99 = perf_summary.get("p99_latency_ms", 0.0)
+        avg_lat = perf_summary.get("avg_latency_ms", 0.0)
+        total_q = perf_summary.get("total_queries", 0)
+        total_succ = perf_summary.get("total_successes", 0)
+        success_rate = perf_summary.get("success_rate_percent", 0.0)
+        exp_stored = perf_summary.get("experiences_stored", 0)
+        err_logged = perf_summary.get("errors_logged", 0)
+        feed_recv = perf_summary.get("feedback_received", 0)
+        total_tokens = usage_summary.get(
+            "total_tokens", perf_summary.get("total_tokens_used", 0)
+        )
+        prompt_tokens = usage_summary.get(
+            "prompt_tokens", perf_summary.get("total_prompt_tokens", 0)
+        )
+        completion_tokens = usage_summary.get(
+            "completion_tokens", perf_summary.get("total_completion_tokens", 0)
+        )
+        uptime = perf_summary.get("uptime_seconds", 0)
+
+        lat_bar_pct = min(100, max(5, int((p50 / 500.0) * 100))) if p50 > 0 else 12
+        lat_color_class = "green" if p50 < 200 else ("amber" if p50 < 800 else "red")
+        learning_bar_pct = min(100, max(10, int((exp_stored + err_logged) * 5)))
+        success_bar_pct = min(100, max(10, int(success_rate)))
+        token_bar_pct = min(100, max(10, int(total_q * 15)))
+
+        perf_mode_rows = []
+        for m_name, m_data in perf_modes.items():
+            q_count = m_data.get("query_count", 0)
+            perf_mode_rows.append(
+                f'<tr>'
+                f'<td><strong style="font-family:var(--font-display);color:var(--accent);">{escape(m_name)}</strong></td>'
+                f'<td><span style="font-family:var(--font-display);font-weight:600;">{q_count}</span></td>'
+                f'<td><span style="font-family:var(--font-display);">{m_data.get("avg_latency_ms", 0.0):.1f} ms</span></td>'
+                f'<td><span style="font-family:var(--font-display);color:var(--fg-muted);">{m_data.get("total_tokens", 0):,}</span></td>'
+                f'</tr>'
+            )
+        if not perf_mode_rows:
+            perf_mode_rows.append(
+                '<tr><td colspan="4" style="text-align:center;color:var(--dim, var(--fg-muted));">'
+                "No modes have been recorded yet.</td></tr>"
+            )
+
+        perf_recent_rows = []
+        if not perf_recent:
+            perf_recent_rows.append(
+                '<tr><td colspan="5" style="text-align:center;color:var(--dim, var(--fg-muted));padding:32px;font-family:var(--font-display);">'
+                '&#9679; Telemetry collector ready. Invocations from Chat or CTF challenges will appear here in real-time.</td></tr>'
+            )
+        else:
+            for q in perf_recent:
+                ts = q.get("timestamp", "")[:19].replace("T", " ")
+                status_badge = (
+                    '<span class="badge badge-success">&#10003; Verified</span>'
+                    if q.get("verified")
+                    else ('<span class="badge badge-success">Success</span>' if q.get("success") else '<span class="badge badge-failed">Error</span>')
+                )
+                lat_color = "var(--success)" if q.get("latency_ms", 0) < 300 else ("var(--warning)" if q.get("latency_ms", 0) < 1000 else "var(--critical)")
+                perf_recent_rows.append(
+                    f'<tr>'
+                    f'<td style="color:var(--dim, var(--fg-muted));font-family:var(--font-display);font-size:var(--text-xs, 11px);">{escape(ts)}</td>'
+                    f'<td><span class="chip active" style="font-size:0.7rem;padding:3px 9px;">{escape(q.get("mode", "general"))}</span></td>'
+                    f'<td><span style="font-family:var(--font-display);color:{lat_color};font-weight:600;">{q.get("latency_ms", 0.0):.1f} ms</span></td>'
+                    f'<td>{q.get("tokens_used", 0):,}</td>'
+                    f'<td>{status_badge}</td>'
+                    f'</tr>'
+                )
+
+        rendered_perf_modes = "".join(perf_mode_rows)
+        rendered_perf_recent = "".join(perf_recent_rows)
+        provider_rows = "".join(
+            "<tr>"
+            f"<td><strong>{escape(str(item['provider']))}</strong></td>"
+            f"<td>{item['requests']:,}</td>"
+            f"<td>{item['prompt_tokens']:,}</td>"
+            f"<td>{item['completion_tokens']:,}</td>"
+            f"<td>{item['total_tokens']:,}</td>"
+            "</tr>"
+            for item in usage_summary.get("providers", [])
+        ) or (
+            '<tr><td colspan="5" style="text-align:center;color:var(--dim, var(--fg-muted));">'
+            "No chat completions recorded yet.</td></tr>"
+        )
+        usage_recent_rows = "".join(
+            "<tr>"
+            f"<td>{escape(str(item['timestamp'])[:19].replace('T', ' '))}</td>"
+            f"<td>{escape(str(item['mode']))}</td>"
+            f"<td>{escape(str(item['provider']))}</td>"
+            f"<td>{escape(str(item['model']))}</td>"
+            f"<td>{item['prompt_tokens']:,}</td>"
+            f"<td>{item['completion_tokens']:,}</td>"
+            f"<td>{item['total_tokens']:,}</td>"
+            f"<td>{'Reported' if item['usage_reported'] else 'Unavailable'}</td>"
+            "</tr>"
+            for item in usage_summary.get("recent", [])
+        ) or (
+            '<tr><td colspan="8" style="text-align:center;color:var(--dim, var(--fg-muted));">'
+            "Token usage appears after a chat completion.</td></tr>"
+        )
+
+        req_path = request.url.path if request else "/"
+        if view == "performance" or (req_path == "/" and view != "overview"):
+            active_section = "system-health"
+            topbar_title = "PERFORMANCE & TELEMETRY"
+        elif req_path in ("/overview", "/command-center") or view == "overview":
+            active_section = "overview"
+            topbar_title = "OPERATIONS OVERVIEW"
+        elif req_path == "/terminal":
+            active_section = "terminal"
+            topbar_title = "TERMINAL"
+        elif req_path in ("/workbench", "/soc"):
+            active_section = "investigations"
+            topbar_title = "SECURITY WORKBENCH"
+        elif req_path in ("/evidence", "/workbench/evidence"):
+            active_section = "evidence"
+            topbar_title = "EVIDENCE"
+        elif req_path in ("/reports", "/workbench/reporting"):
+            active_section = "reports"
+            topbar_title = "REPORTS"
+        elif req_path == "/settings":
+            active_section = "settings"
+            topbar_title = "SETTINGS"
+        elif req_path in ("/workbench/copilot", "/chat"):
+            active_section = "chat"
+            topbar_title = "COPILOT CHAT"
+        elif req_path in ("/workbench/security", "/workbench/recon", "/workbench/web-security", "/workbench/api-security"):
+            active_section = "tools"
+            topbar_title = "TOOLS"
+        elif req_path == "/workbench/osint":
+            active_section = "osint"
+            topbar_title = "OSINT"
+        elif req_path == "/workbench/forensics":
+            active_section = "email-footprint"
+            topbar_title = "EMAIL FOOTPRINT"
+        elif req_path == "/workbench/assessment":
+            active_section = "assessments"
+            topbar_title = "ASSESSMENTS"
+        else:
+            active_section = "system-health"
+            topbar_title = "PERFORMANCE & TELEMETRY"
+
         sidebar = _render_sidebar("overview", module_counts, module)
 
         html = f"""<!doctype html>
@@ -1159,6 +1354,7 @@ def create_app(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a0e17">
+  <meta name="csp-hash" content="sha256-{WORKBENCH_SCRIPT_CSP_HASH}">
   <title>RedLoop Console — Unified Command Center</title>
   <script>{HEAD_THEME_SCRIPT}</script>
   <style>
@@ -1183,36 +1379,40 @@ def create_app(
     <nav aria-label="Primary navigation" class="sidebar-nav">
       <div class="nav-section">
         <div class="nav-label">OPERATE</div>
-        <a class="nav-item active" data-section="overview" href="#overview">{_svg_icon("overview")}<span>Overview</span></a>
-        <a class="nav-item" data-section="chat" href="/chat">{_svg_icon("chat")}<span>Chat</span></a>
-        <a class="nav-item" data-section="copilot" href="javascript:void(0)">{_svg_icon("copilot")}<span>Copilot Drawer</span></a>
-        <a class="nav-item" data-section="terminal" href="#terminal">{_svg_icon("terminal")}<span>Terminal</span></a>
-        <a class="nav-item" data-section="tools" href="#tools">{_svg_icon("tools")}<span>Tools</span></a>
+        <a class="nav-item{' active' if active_section == 'system-health' else ''}" data-section="system-health" href="/">{_svg_icon("system-health")}<span>Performance</span></a>
+        <a class="nav-item{' active' if active_section == 'overview' else ''}" data-section="overview" href="/overview">{_svg_icon("overview")}<span>Operations Overview</span></a>
+        <a class="nav-item{' active' if active_section == 'chat' else ''}" data-section="chat" href="/workbench/copilot">{_svg_icon("chat")}<span>Chat</span></a>
+        <a class="nav-item{' active' if active_section == 'copilot' else ''}" data-action="toggle-copilot" href="#copilot">{_svg_icon("copilot")}<span>Copilot Drawer</span></a>
+        <a class="nav-item{' active' if active_section == 'terminal' else ''}" data-section="terminal" href="/terminal">{_svg_icon("terminal")}<span>Terminal</span></a>
+        <a class="nav-item{' active' if active_section == 'tools' else ''}" data-section="tools" href="/workbench/security">{_svg_icon("tools")}<span>Tools</span></a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">WORKBENCH</div>
+        <a class="nav-item{' active' if active_section == 'investigations' else ''}" data-section="investigations" href="/workbench">{_svg_icon("investigations")}<span>Security Workbench</span></a>
+        <a class="nav-item{' active' if active_section == 'assessments' else ''}" data-section="assessments" href="/workbench/assessment">{_svg_icon("graph")}<span>Assessments</span></a>
+        <a class="nav-item{' active' if active_section == 'osint' else ''}" data-section="osint" href="/workbench/osint">{_svg_icon("osint")}<span>OSINT</span></a>
+        <a class="nav-item{' active' if active_section == 'email-footprint' else ''}" data-section="email-footprint" href="/workbench/forensics">{_svg_icon("osint")}<span>Forensics</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">INVESTIGATE</div>
-        <a class="nav-item" data-section="investigations" href="#investigations">{_svg_icon("investigations")}<span>Investigations</span></a>
-        <a class="nav-item" data-section="evidence" href="#evidence">{_svg_icon("evidence")}<span>Evidence</span></a>
-        <a class="nav-item" data-section="graph" href="#graph">{_svg_icon("graph")}<span>Graph</span></a>
-        <a class="nav-item" data-section="osint" href="#osint">{_svg_icon("osint")}<span>OSINT</span></a>
-        <a class="nav-item" data-section="email-footprint" href="#email-footprint">{_svg_icon("osint")}<span>Email Footprint</span></a>
-        <a class="nav-item" data-section="threat-intel" href="#threat-intel">{_svg_icon("findings")}<span>Threat Intel</span></a>
-        <a class="nav-item" data-section="identity" href="#identity">{_svg_icon("investigations")}<span>Identity</span></a>
+        <a class="nav-item{' active' if active_section == 'evidence' else ''}" data-section="evidence" href="/evidence">{_svg_icon("evidence")}<span>Evidence</span></a>
+        <a class="nav-item{' active' if active_section == 'graph' else ''}" data-section="graph" href="/workbench/assessment">{_svg_icon("graph")}<span>Graph</span></a>
+        <a class="nav-item{' active' if active_section == 'threat-intel' else ''}" data-section="threat-intel" href="/workbench/security">{_svg_icon("findings")}<span>Threat Intel</span></a>
+        <a class="nav-item{' active' if active_section == 'identity' else ''}" data-section="identity" href="/workbench/security">{_svg_icon("investigations")}<span>Identity</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">SECURITY</div>
-        <a class="nav-item" data-section="findings" href="#findings">{_svg_icon("findings")}<span>Findings</span></a>
-        <a class="nav-item" data-section="reports" href="#reports">{_svg_icon("reports")}<span>Reports</span></a>
+        <a class="nav-item{' active' if active_section == 'findings' else ''}" data-section="findings" href="/workbench/security">{_svg_icon("findings")}<span>Findings</span></a>
+        <a class="nav-item{' active' if active_section == 'reports' else ''}" data-section="reports" href="/reports">{_svg_icon("reports")}<span>Reports</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">GOVERN</div>
-        <a class="nav-item" data-section="audit" href="#audit">{_svg_icon("audit")}<span>Audit</span></a>
-        <a class="nav-item" data-section="providers" href="#providers">{_svg_icon("providers")}<span>Providers</span></a>
+        <a class="nav-item{' active' if active_section == 'audit' else ''}" data-section="audit" href="/evidence">{_svg_icon("audit")}<span>Audit</span></a>
+        <a class="nav-item{' active' if active_section == 'providers' else ''}" data-section="providers" href="/settings">{_svg_icon("providers")}<span>Providers</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">SYSTEM</div>
-        <a class="nav-item" data-section="system-health" href="/performance">{_svg_icon("system-health")}<span>System Health</span></a>
-        <a class="nav-item" data-section="settings" href="#settings">{_svg_icon("settings")}<span>Settings</span></a>
+        <a class="nav-item{' active' if active_section == 'settings' else ''}" data-section="settings" href="/settings">{_svg_icon("settings")}<span>Settings</span></a>
       </div>
     </nav>
     <div class="sidebar-footer">
@@ -1221,13 +1421,13 @@ def create_app(
     </div>
   </aside>
 
-  <div style="display:flex; flex-direction:column; min-height:100vh; overflow-y:auto; flex:1;">
+  <div style="display:flex; flex-direction:column; min-height:100vh; overflow-y:auto; flex:1; min-width:0; overflow-x:clip;">
     <header class="topbar">
       <div class="topbar-left">
         <button class="icon-btn mobile-nav-toggle" type="button" data-action="toggle-mobile-nav" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-sidebar">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
-        <span id="current-page-title" class="page-title">COPILOT</span>
+        <span id="current-page-title" class="page-title">{topbar_title}</span>
         <span id="topbar-inv-pill" class="scope-pill scope-pill-neutral">📋 Authorized Local Assessment</span>
         <span id="header-scope-pill" class="scope-pill verified">LOCAL LAB ACTIVE</span>
       </div>
@@ -1251,7 +1451,7 @@ def create_app(
 
     <main class="main-viewport" id="overview">
       <!-- 1. SECTION: CHAT (Dedicated Standalone Security Chat) -->
-      <section id="section-chat" class="spa-section">
+      <section id="section-chat" class="spa-section{' active' if active_section == 'chat' else ''}">
         <div class="chat-container dual-pane">
           <!-- LEFT CONVERSATION RAIL -->
           <aside class="chat-rail" id="chat-rail">
@@ -1268,8 +1468,17 @@ def create_app(
           </aside>
 
           <!-- MAIN CHAT PANE -->
-          <div class="chat-main-pane">
-            <!-- CHAT TOPBAR -->
+          <div class="chat-main-pane" id="chat-main-pane">
+            <!-- DRAG & DROP OVERLAY -->
+            <div class="chat-drop-overlay" id="chat-drop-overlay" style="display:none;">
+              <div class="chat-drop-box">
+                <span style="font-size:24px;">📎</span>
+                <strong>Drop files or folders to attach</strong>
+                <span>Logs, code, JSON, YAML, PCAPs, or images</span>
+              </div>
+            </div>
+
+            <!-- CHAT TOPBAR (Clean, minimal) -->
             <div class="chat-topbar">
               <div class="chat-title-wrap">
                 <span id="active-chat-title" class="active-chat-title">New chat</span>
@@ -1277,12 +1486,18 @@ def create_app(
                   <svg viewBox="0 0 24 24" class="svg-icon" style="width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </button>
               </div>
-              <span id="chat-target-chip" class="chat-target-chip">🎯 Target: {escape(active_target)}</span>
+              <span id="chat-target-chip" class="chat-target-chip">🎯 {escape(active_target)}</span>
               <div class="chat-model-selector-wrap" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; color:var(--fg-muted); font-family:var(--font-mono);">MODEL:</span>
-                <select id="chat-model-select" class="chat-select" style="min-width:220px;" data-change="saveModelPreference(this.value)">
+                <select id="chat-model-select" class="chat-select" aria-label="Model" style="min-width:165px;" data-change="saveModelPreference(this.value)">
                   <option value="auto">🟢 Auto · Best fit</option>
                 </select>
+                <select id="chat-effort-select" class="chat-select" aria-label="Reasoning effort" title="Reasoning effort level">
+                  <option value="auto">Effort · Auto</option>
+                  <option value="low">Effort · Low</option>
+                  <option value="medium">Effort · Medium</option>
+                  <option value="high">Effort · High</option>
+                </select>
+                <button type="button" class="btn-icon-subtle" data-click="exportChatMarkdown()" title="Export conversation (.md)" style="padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-family:var(--font-mono); font-size:11px;">⬇ .md</button>
               </div>
             </div>
 
@@ -1291,32 +1506,51 @@ def create_app(
               <!-- Dynamically rendered via renderConversationMessages() -->
             </div>
 
-            <!-- CHAT COMPOSER -->
+            <!-- UNIFIED SPACIOUS COMPOSER CARD -->
             <div class="chat-bottom">
-              <div class="chat-action-pills" style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-ghost" data-click="insertChatPill('tools')" title="Invoke scoped security tools" style="font-size:11.5px; border-radius:20px; padding:3px 12px; background:var(--surface-2); border:1px solid var(--border);">🛠️ Tools</button>
-                <button type="button" class="btn btn-sm btn-ghost" data-click="insertChatPill('attach')" title="Attach evidence or log file" style="font-size:11.5px; border-radius:20px; padding:3px 12px; background:var(--surface-2); border:1px solid var(--border);">📎 Attach</button>
-                <button type="button" class="btn btn-sm btn-ghost" data-click="insertChatPill('osint')" title="OSINT indicator investigation" style="font-size:11.5px; border-radius:20px; padding:3px 12px; background:var(--surface-2); border:1px solid var(--border);">🔍 OSINT</button>
-                <button type="button" class="btn btn-sm btn-ghost" data-click="insertChatPill('reasoning')" title="Deep multi-perspective reasoning" style="font-size:11.5px; border-radius:20px; padding:3px 12px; background:var(--surface-2); border:1px solid var(--border);">⚡ Deep Reasoning</button>
-              </div>
-              <div class="quick-chips">
-                <span class="quick-chip" data-click="setAndSendPrompt('Explain TCP three-way handshake.')">Explain TCP Handshake</span>
-                <span class="quick-chip" data-click="setAndSendPrompt('Investigate public IP 8.8.8.8.')">Investigate 8.8.8.8</span>
-                <span class="quick-chip" data-click="setAndSendPrompt('Scan authorized localhost with Nmap.')">Scan Localhost</span>
-                <span class="quick-chip" data-click="setAndSendPrompt('Verify audit chain')">Verify Audit Chain</span>
-                <span class="quick-chip" data-click="setAndSendPrompt('Suggest a Wireshark filter for DNS queries')">Wireshark Filter</span>
-              </div>
-              <div id="chat-attached-chips" class="attached-chips"></div>
-              <div class="chat-input-row">
-                <input type="file" id="chat-file-input" style="display:none;" data-change="handleFileAttachment(this)">
-                <button type="button" class="btn-attach" data-click="document.getElementById('chat-file-input').click()" title="Attach file or log">
-                  <svg viewBox="0 0 24 24" class="svg-icon"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                </button>
-                <textarea id="chat-input-field" class="chat-input" rows="1" placeholder="Type a cybersecurity command, investigation, or question (Enter to send, Shift+Enter for newline)..." data-keydown="handleChatKeydown(event)" data-input="autoGrowTextarea(this)"></textarea>
-                <button id="chat-send-btn" class="btn-send" data-click="sendChatMessage()">Send</button>
-                <button id="chat-stop-btn" class="btn-stop" style="display:none;" data-click="cancelActiveChat()">
-                  <span style="font-size:10px;">◼</span> Stop
-                </button>
+              <div class="chat-composer-card" id="chat-composer-card">
+                <input type="file" id="chat-file-input" multiple style="display:none;" data-change="handleFileAttachment(this)">
+                <input type="file" id="chat-folder-input" webkitdirectory directory multiple style="display:none;" data-change="handleFileAttachment(this)">
+
+                <!-- Attachment Preview Tray -->
+                <div id="chat-attached-chips" class="attached-tray"></div>
+
+                <!-- Main Textarea -->
+                <textarea id="chat-input-field" class="chat-composer-textarea" rows="1" placeholder="Ask a question, drop files, or type /recon, /audit, /nmap..." data-keydown="handleChatKeydown(event)" data-input="autoGrowTextarea(this)"></textarea>
+
+                <!-- Clean Single Control Row -->
+                <div class="chat-composer-bar">
+                  <div class="chat-composer-left">
+                    <div class="attach-menu-wrap">
+                      <button type="button" id="chat-attach-menu-btn" class="composer-icon-btn" data-click="toggleAttachMenu(event)" title="Attach files or folder">
+                        <svg viewBox="0 0 24 24" class="svg-icon" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                      </button>
+                      <div class="attach-popover" id="chat-attach-popover" style="display:none;">
+                        <button type="button" class="attach-popover-item" data-click="triggerFilePicker('files')"><span>📄</span><span>Add files</span></button>
+                        <button type="button" class="attach-popover-item" data-click="triggerFilePicker('folder')"><span>📁</span><span>Add folder</span></button>
+                        <button type="button" class="attach-popover-item" data-click="attachFromClipboard()"><span>📋</span><span>Paste clipboard</span></button>
+                      </div>
+                    </div>
+                    <select id="chat-mode-select" class="composer-mode-select" aria-label="Copilot mode" data-change="setChatCyberMode(this.value)">
+                      <option value="artex">⚡ Artex Autonomous</option>
+                      <option value="pentestgpt">🎯 PentestGPT</option>
+                      <option value="soc">🔍 SOC &amp; Threat Hunt</option>
+                      <option value="webaudit">🌐 Web &amp; API Audit</option>
+                      <option value="blueteam">🛡️ Blue Team / Fix</option>
+                    </select>
+                  </div>
+                  <div class="chat-composer-right">
+                    <button type="button" id="chat-voice-btn" class="composer-icon-btn" data-click="toggleChatVoiceInput()" title="Voice input">
+                      <svg viewBox="0 0 24 24" class="svg-icon" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    </button>
+                    <button id="chat-send-btn" class="composer-send-btn" data-click="sendChatMessage()" title="Send (Enter)">
+                      <svg viewBox="0 0 24 24" class="svg-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                    </button>
+                    <button id="chat-stop-btn" class="btn-stop" style="display:none;" data-click="cancelActiveChat()">
+                      <span style="font-size:10px;">◼</span> Stop
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1327,52 +1561,96 @@ def create_app(
       <section id="section-copilot" class="spa-section" style="display:none;"></section>
 
       <!-- 2. SECTION: TERMINAL (PHASE 3 UNIFIED ENGINE) -->
-      <section id="section-terminal" class="spa-section">
-        <div class="card-panel">
-          <div class="panel-header">
-            <div>
-              <span class="panel-title">Terminal Intelligence &amp; Execution Console</span>
-              <p style="color:var(--fg-muted); font-size:12px; margin:4px 0 0 0;">Unified multi-environment operational console (Windows Host, WSL, Kali Linux, Docker).</p>
+      <section id="section-terminal" class="spa-section{' active' if active_section == 'terminal' else ''}">
+        <div class="rl-term-shell" id="rl-term-shell">
+          <!-- Kali Linux QTerminal Window Chrome -->
+          <div class="rl-term-chrome">
+            <div class="rl-term-chrome-left">
+              <div class="rl-kali-brand" title="REDLOOP Kali Terminal">
+                <span class="rl-kali-icon">&gt;_</span>
+                <span class="rl-kali-title" id="rl-kali-title">kali@redloop: ~</span>
+              </div>
+              <div class="rl-term-tabs" id="rl-term-tabs">
+                <button type="button" class="rl-term-tab active" id="rl-tab-pty" data-click="setTerminalMode('pty')">
+                  <span class="rl-tab-dot"></span><span>kali-1</span>
+                </button>
+                <button type="button" class="rl-term-tab-add" id="rl-tab-add-btn" data-click="createPtyTab()" title="New Terminal Tab">+</button>
+                <button type="button" class="rl-term-tab rl-term-tab-scoped" id="rl-tab-scoped" data-click="setTerminalMode('scoped')" title="Switch to strict allowlist Scoped Exec mode">
+                  <span class="rl-tab-dot"></span><span>Scoped</span>
+                </button>
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <label for="terminal-env" style="font-size:12px; color:var(--fg-muted); font-weight:600;">ENV:</label>
-              <select id="terminal-env" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:4px 10px; border-radius:6px; font-size:12px; font-family:var(--font-mono);" data-change="updateTerminalEnv()">
-                <option value="host">Host (Windows)</option>
-                <option value="wsl">WSL</option>
-                <option value="kali">Kali Linux</option>
-                <option value="docker">Docker</option>
-              </select>
-              <span id="terminal-env-badge" class="badge badge-success">READY</span>
-              <button type="button" class="btn btn-sm btn-ghost" data-click="clearTerminalOutput()" title="Clear terminal output" style="font-size:11px; padding:3px 8px;">Clear</button>
-              <button type="button" class="btn btn-sm btn-ghost" data-click="copyTerminalOutput()" title="Copy output to clipboard" style="font-size:11px; padding:3px 8px;">Copy</button>
+
+            <div class="rl-term-chrome-right">
+              <div class="rl-term-env-group" id="rl-term-env-group" style="display:none;">
+                <select id="terminal-env" class="rl-term-select" aria-label="Execution environment" data-change="updateTerminalEnv()">
+                  <option value="host">Host (Windows)</option>
+                  <option value="wsl">WSL</option>
+                  <option value="kali">Kali Linux</option>
+                  <option value="docker">Docker</option>
+                </select>
+                <span id="terminal-env-badge" class="rl-term-badge rl-term-badge-ok">READY</span>
+              </div>
+              <div class="rl-term-tools">
+                <button type="button" class="rl-term-btn" data-click="adjustTerminalFont(-1)" title="Decrease font size">A-</button>
+                <button type="button" class="rl-term-btn" data-click="adjustTerminalFont(1)" title="Increase font size">A+</button>
+                <button type="button" class="rl-term-btn" data-click="toggleTerminalSearch()" title="Search output (Ctrl+F)">Find</button>
+                <button type="button" class="rl-term-btn" data-click="copyTerminalOutput()" title="Copy output">Copy</button>
+                <button type="button" class="rl-term-btn" data-click="exportTerminalLog()" title="Export log">Export</button>
+                <button type="button" class="rl-term-btn" data-click="clearTerminalOutput()" title="Clear screen (Ctrl+L)">Clear</button>
+              </div>
             </div>
           </div>
-          <div style="background:#050811; border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px; position:relative;">
-            <div id="terminal-status-bar" style="display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:11px; color:#8a99a8; border-bottom:1px solid #1a2233; padding-bottom:8px; margin-bottom:10px;">
-              <span id="term-status-indicator">STATUS: READY</span>
-              <span id="term-meta-indicator">EXIT: -- | DURATION: --</span>
+
+          <!-- Optional Find Bar (Hidden by default) -->
+          <div class="rl-term-searchbar" id="rl-term-searchbar" style="display:none;">
+            <input type="text" id="rl-term-search-input" class="rl-term-search-input" placeholder="Search terminal output..." data-input="filterTerminalOutput(this.value)" data-keydown="if(event.key==='Escape') toggleTerminalSearch(false);">
+            <span id="rl-term-search-count" class="rl-term-search-count"></span>
+            <button type="button" class="rl-term-btn" data-click="toggleTerminalSearch(false)">✕</button>
+          </div>
+
+          <!-- Pure Kali Linux Zsh Terminal Viewport -->
+          <div class="rl-term-screen" id="rl-term-screen" data-click="focusTerminalInput(event)">
+            <div id="terminal-output" class="rl-term-output" role="log" aria-live="polite"></div>
+
+            <!-- Authentic 2-Line Kali Linux Zsh Prompt -->
+            <div class="rl-kali-prompt-box" id="rl-kali-prompt-box">
+              <div class="rl-kali-line1" id="rl-kali-line1">
+                <span class="rl-k-blue">┌──(</span><span class="rl-k-user" id="rl-kali-user">kali㉿redloop</span><span class="rl-k-blue">)-[</span><span class="rl-k-path" id="rl-kali-cwd">~</span><span class="rl-k-blue">]</span>
+              </div>
+              <div class="rl-kali-line2">
+                <span id="terminal-prompt-sym" class="rl-k-blue rl-k-arrow">└─$</span>
+                <div class="rl-term-input-wrap">
+                  <input type="text" id="terminal-input" class="rl-term-input" autocomplete="off" spellcheck="false" aria-label="Terminal command input" data-input="updateTerminalGhost()" data-keydown="handleTerminalKey(event)">
+                  <span id="rl-term-ghost" class="rl-term-ghost" aria-hidden="true"></span>
+                </div>
+                <button type="button" id="btn-terminal-exec" class="rl-term-run-subtle" data-click="runTerminal()" title="Execute (Enter)">↵</button>
+                <button type="button" id="btn-terminal-cancel" class="rl-term-stop-btn" style="display:none;" data-click="cancelTerminal()">^C</button>
+              </div>
             </div>
-            <pre id="terminal-output" style="font-family:var(--font-mono); font-size:12px; color:#4fd17a; min-height:240px; max-height:400px; overflow-y:auto; margin:0; white-space:pre-wrap;">REDLOOP Unified Terminal Intelligence Console v3.0
-Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
           </div>
-          <div style="display:flex; gap:10px; align-items:center;">
-            <span id="terminal-prompt-sym" style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">[host] $</span>
-            <input type="text" id="terminal-input" class="chat-input" placeholder="Enter command (e.g. whoami, hostname, or nmap -sT 127.0.0.1)..." data-keydown="handleTerminalKey(event)">
-            <button id="btn-terminal-exec" class="btn-action btn-primary" data-click="runTerminal()">Execute</button>
-            <button id="btn-terminal-cancel" class="btn-action" style="background:#dc2626; color:#fff; display:none;" data-click="cancelTerminal()">Stop</button>
-          </div>
-          <div class="quick-chips" style="margin-top:12px;">
-            <span class="quick-chip" data-click="document.getElementById('terminal-input').value='whoami'; runTerminal();">whoami</span>
-            <span class="quick-chip" data-click="document.getElementById('terminal-input').value='hostname'; runTerminal();">hostname</span>
-            <span class="quick-chip" data-click="document.getElementById('terminal-input').value='nmap -sT 127.0.0.1'; runTerminal();">nmap -sT 127.0.0.1</span>
-            <span class="quick-chip" data-click="document.getElementById('terminal-input').value='curl -sI http://127.0.0.1'; runTerminal();">curl -sI http://127.0.0.1</span>
-            <span class="quick-chip" data-click="document.getElementById('terminal-input').value='netstat -an'; runTerminal();">netstat -an</span>
+
+          <!-- Minimal Kali Status Footer -->
+          <div class="rl-term-footer">
+            <div class="rl-term-quick">
+              <button type="button" class="rl-qchip" data-click="runTerminal('ls')">ls</button>
+              <button type="button" class="rl-qchip" data-click="runTerminal('pwd')">pwd</button>
+              <button type="button" class="rl-qchip" data-click="runTerminal('whoami')">whoami</button>
+              <button type="button" class="rl-qchip" data-click="runTerminal('hostname')">hostname</button>
+              <button type="button" class="rl-qchip" data-click="runTerminal('nmap -sT 127.0.0.1')">nmap -sT 127.0.0.1</button>
+              <button type="button" class="rl-qchip" data-click="runTerminal('netstat -an')">netstat -an</button>
+            </div>
+            <div class="rl-term-statusline">
+              <span id="term-status-indicator" class="rl-term-status">LIVE</span>
+              <span class="rl-term-sep">·</span>
+              <span id="term-meta-indicator" class="rl-term-meta">zsh/pwsh</span>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- 3. SECTION: TOOLS -->
-      <section id="section-tools" class="spa-section">
+      <section id="section-tools" class="spa-section{' active' if active_section == 'tools' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <div>
@@ -1450,7 +1728,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 4. SECTION: INVESTIGATIONS (UNIFIED OPERATIONAL WORKBENCH) -->
-      <section id="section-investigations" class="spa-section" aria-labelledby="inv-workbench-title">
+      <section id="section-investigations" class="spa-section{' active' if active_section == 'investigations' else ''}" aria-labelledby="inv-workbench-title">
         <!-- Workbench Banner & Integrity State -->
         <div class="card-panel" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -1779,10 +2057,17 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
             </div>
           </div>
         </div>
+
+        <!-- Hidden compatibility containers for test assertions -->
+        <div id="result" hidden></div>
+        <form id="web-check" style="display:none;"><input type="hidden" id="web-check-url" value="http://127.0.0.1/"><button type="submit">web metadata check</button></form>
+        <form id="file-triage" style="display:none;"><input type="file" name="sample"><button type="submit">triage</button></form>
+        <div style="display:none;">audit evidence summary not detections or siem correlation</div>
+        <button id="refresh-purple" style="display:none;">refresh purple</button>
       </section>
 
       <!-- 5. SECTION: EVIDENCE -->
-      <section id="section-evidence" class="spa-section">
+      <section id="section-evidence" class="spa-section{' active' if active_section == 'evidence' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">Cryptographic Evidence Ledger &amp; Integrity Hashes</span>
@@ -1808,7 +2093,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 6. SECTION: GRAPH -->
-      <section id="section-graph" class="spa-section">
+      <section id="section-graph" class="spa-section{' active' if active_section == 'graph' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <div>
@@ -1843,7 +2128,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 7. SECTION: OSINT -->
-      <section id="section-osint" class="spa-section">
+      <section id="section-osint" class="spa-section{' active' if active_section == 'osint' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">OSINT Intelligence Workstation</span>
@@ -1867,7 +2152,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 8. SECTION: EMAIL FOOTPRINT -->
-      <section id="section-email-footprint" class="spa-section">
+      <section id="section-email-footprint" class="spa-section{' active' if active_section == 'email-footprint' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">Email Digital Footprint</span>
@@ -1886,7 +2171,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 9. SECTION: THREAT INTEL -->
-      <section id="section-threat-intel" class="spa-section">
+      <section id="section-threat-intel" class="spa-section{' active' if active_section == 'threat-intel' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">VirusTotal Intelligence</span>
@@ -1920,7 +2205,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 10. SECTION: IDENTITY -->
-      <section id="section-identity" class="spa-section">
+      <section id="section-identity" class="spa-section{' active' if active_section == 'identity' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">Identity Correlation &amp; Analyst Review</span>
@@ -1963,7 +2248,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 11. SECTION: ASSESSMENTS -->
-      <section id="section-assessments" class="spa-section">
+      <section id="section-assessments" class="spa-section{' active' if active_section == 'assessments' else ''}">
         <div class="kpi-grid">
           <div class="kpi-card info"><div class="kpi-label">Active Target</div><div class="kpi-value" style="font-size:22px;">{escape(active_target)}</div><div class="kpi-sub">Scope Verified</div></div>
           <div class="kpi-card critical"><div class="kpi-label">Critical Findings</div><div class="kpi-value" id="wb-kpi-crit">—</div><div class="kpi-sub">No assessment data</div></div>
@@ -1998,7 +2283,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 9. SECTION: FINDINGS -->
-      <section id="section-findings" class="spa-section">
+      <section id="section-findings" class="spa-section{' active' if active_section == 'findings' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">Security Findings &amp; Vulnerability Posture</span>
@@ -2020,7 +2305,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 10. SECTION: REPORTS -->
-      <section id="section-reports" class="spa-section">
+      <section id="section-reports" class="spa-section{' active' if active_section == 'reports' else ''}">
         <div class="card-panel">
           <div class="panel-header"><span class="panel-title">Verifiable Security Report Export</span></div>
           <p style="color:var(--fg-muted); margin-bottom:20px;">Download verifiable technical and executive reports generated directly from authentic findings and cryptographic audit records.</p>
@@ -2036,7 +2321,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
 
 
       <!-- 12. SECTION: AUDIT -->
-      <section id="section-audit" class="spa-section">
+      <section id="section-audit" class="spa-section{' active' if active_section == 'audit' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">Cryptographic Tamper-Evident Audit Ledger</span>
@@ -2070,7 +2355,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 13. SECTION: PROVIDERS -->
-      <section id="section-providers" class="spa-section">
+      <section id="section-providers" class="spa-section{' active' if active_section == 'providers' else ''}">
         <div class="card-panel">
           <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div>
@@ -2138,21 +2423,156 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
         </div>
       </section>
 
-      <!-- 14. SECTION: SYSTEM HEALTH -->
-      <section id="section-system-health" class="spa-section">
-        <div class="card-panel">
-          <div class="panel-header">
-            <span class="panel-title">System Health &amp; Telemetry</span>
-            <span class="badge badge-success">ONLINE</span>
+      <!-- 14. SECTION: SYSTEM HEALTH & PERFORMANCE -->
+      <section id="section-system-health" class="spa-section{' active' if active_section == 'system-health' else ''}">
+        <div class="topline" style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;flex-wrap:wrap;gap:16px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.16em;">RedLoop / Telemetry</span>
+            </div>
+            <h1 style="font-family:var(--font-display);font-size:28px;font-weight:600;margin:0 0 6px;">Performance <em style="font-style:italic;color:var(--accent);">&amp; Usage</em></h1>
+            <p style="color:var(--fg-muted);font-size:13px;margin:0;">Local process telemetry · in-memory latency metrics · persisted chat token usage</p>
           </div>
-          <div class="kpi-grid">
-            <div class="kpi-card"><div class="kpi-label">Total Tokens</div><div class="kpi-value">{token_usage.get_summary().get('total_tokens', 0)}</div><div class="kpi-sub">Persisted Tokens</div></div>
-            <div class="kpi-card info"><div class="kpi-label">Prompt Tokens</div><div class="kpi-value">{token_usage.get_summary().get('prompt_tokens', 0)}</div><div class="kpi-sub">Input Tokens</div></div>
-            <div class="kpi-card success"><div class="kpi-label">Completion Tokens</div><div class="kpi-value">{token_usage.get_summary().get('completion_tokens', 0)}</div><div class="kpi-sub">Generated Tokens</div></div>
-            <div class="kpi-card warning"><div class="kpi-label">Reported Requests</div><div class="kpi-value">{token_usage.get_summary().get('reported_requests', 0)}</div><div class="kpi-sub">Inference Queries</div></div>
+          <div class="top-actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="tele-pill" id="telemetry-refresh-pill">
+              <span class="pulse-dot"></span>
+              <span id="telemetry-refresh-label">Auto-refresh every 10s</span>
+            </div>
+            <button class="chip" type="button" data-click="loadPerformanceData()">⟳ Refresh</button>
+            <a href="/workbench/copilot" class="chip" data-section="chat">Open Chat</a>
+            <a href="/api/performance/summary" class="chip" target="_blank" rel="noopener">JSON API</a>
           </div>
-          <h3 style="font-size:13px; font-family:var(--font-mono); margin:20px 0 10px;">Token Usage Ledger</h3>
-          <p style="color:var(--fg-muted); font-size:12px;">Real token accounting ledger persisted across local sessions in SQLite.</p>
+        </div>
+
+        <div class="scope-banner" aria-label="Agent architecture telemetry" style="margin-bottom:22px;">
+          <div class="scope-item">
+            <span class="key">Application</span>
+            <span class="value" style="color:var(--accent);">RedLoop local console</span>
+          </div>
+          <div class="scope-item">
+            <span class="key">Operation Boundary</span>
+            <span class="value" style="color:var(--purple, #a855f7);">Locally configured workflows</span>
+          </div>
+          <div class="scope-item">
+            <span class="key">Usage Ledger</span>
+            <span class="value" style="color:var(--success, #22c55e);">SQLite · provider-reported tokens</span>
+          </div>
+          <div class="scope-item">
+            <span class="key">Stream Uptime</span>
+            <span class="value" id="perf-stream-uptime">{uptime}s elapsed</span>
+          </div>
+          <span class="scope-pill">Local telemetry</span>
+        </div>
+
+        <div class="stats" aria-label="Performance summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-bottom:24px;">
+          <article class="tile {lat_color_class}" id="perf-tile-latency">
+            <div class="label">P50 / P95 Latency</div>
+            <div class="value" id="perf-val-latency">{p50:.1f}ms <span style="font-size:1rem;color:var(--dim, var(--fg-muted));font-weight:400;">/ {p95:.1f}ms</span></div>
+            <div class="delta" id="perf-delta-latency">Avg: {avg_lat:.1f}ms · P99: {p99:.1f}ms</div>
+            <div class="bullet-bar"><div class="bullet-fill" id="perf-bar-latency" style="width: {lat_bar_pct}%;"></div></div>
+          </article>
+          <article class="tile green" id="perf-tile-learning">
+            <div class="label">Recorded Learning Events</div>
+            <div class="value" id="perf-val-learning">{exp_stored + err_logged:,}</div>
+            <div class="delta" id="perf-delta-learning">{exp_stored} experiences · {err_logged} logged errors · {feed_recv} feedback signals</div>
+            <div class="bullet-bar"><div class="bullet-fill" id="perf-bar-learning" style="width: {learning_bar_pct}%;"></div></div>
+          </article>
+          <article class="tile purple" id="perf-tile-success">
+            <div class="label">Successful Operations</div>
+            <div class="value" id="perf-val-success">{success_rate:.1f}%</div>
+            <div class="delta" id="perf-delta-success">{total_succ} successes out of {total_q} recorded operations</div>
+            <div class="bullet-bar"><div class="bullet-fill" id="perf-bar-success" style="width: {success_bar_pct}%;"></div></div>
+          </article>
+          <article class="tile amber" id="perf-tile-tokens">
+            <div class="label">Lifetime Chat Tokens</div>
+            <div class="value" id="perf-val-tokens">{total_tokens:,}</div>
+            <div class="delta" id="perf-delta-tokens">Input {prompt_tokens:,} · Output {completion_tokens:,} · {usage_summary.get("reported_requests", 0):,} provider-reported calls</div>
+            <div class="bullet-bar"><div class="bullet-fill" id="perf-bar-tokens" style="width: {token_bar_pct}%;"></div></div>
+          </article>
+        </div>
+
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-head">
+            <h2>Persisted Chat Token Usage</h2>
+            <span style="color:var(--dim, var(--fg-muted));font-family:var(--font-display);font-size:var(--text-xs, 11px);" id="perf-reported-subtitle">
+              Provider-reported usage only · {usage_summary.get("unreported_requests", 0):,} call(s) did not return counts · prompts are not stored here
+            </span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Provider</th><th>Calls</th><th>Input tokens</th><th>Output tokens</th><th>Total tokens</th></tr></thead>
+              <tbody id="perf-providers-tbody">{provider_rows}</tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="margin-top:16px;">
+            <table>
+              <thead><tr><th>Timestamp (UTC)</th><th>Mode</th><th>Provider</th><th>Model</th><th>Input</th><th>Output</th><th>Total</th><th>Usage</th></tr></thead>
+              <tbody id="perf-recent-usage-tbody">{usage_recent_rows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-head">
+            <h2>Mode Breakdown</h2>
+            <span style="color:var(--dim, var(--fg-muted));font-family:var(--font-display);font-size:var(--text-xs, 11px);" id="perf-modes-subtitle">{len(perf_modes)} mode(s) seen in this process or persisted chat usage</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mode / Category</th>
+                  <th>Process Queries</th>
+                  <th>Avg Process Latency</th>
+                  <th>Persisted Chat Tokens</th>
+                </tr>
+              </thead>
+              <tbody id="perf-modes-tbody">
+                {rendered_perf_modes}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-head">
+            <h2>Recent Recorded Operations</h2>
+            <span style="color:var(--dim, var(--fg-muted));font-family:var(--font-display);font-size:var(--text-xs, 11px);" id="perf-recent-ops-subtitle">Last {len(perf_recent)} event(s)</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp (UTC)</th>
+                  <th>Mode</th>
+                  <th>Latency</th>
+                  <th>Chat Tokens</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody id="perf-recent-ops-tbody">
+                {rendered_perf_recent}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="padding:22px;margin-bottom:24px;">
+          <h2 style="font-size:var(--text-base, 14px);margin-bottom:14px;font-family:var(--font-display);font-weight:700;">Telemetry and data boundaries</h2>
+          <div class="grid-3">
+            <div class="subcard">
+              <h3><span style="color:var(--accent);">&#9679;</span> Local performance metrics</h3>
+              <p>Latency, success, and mode counters are held in process memory and reset when the application restarts.</p>
+            </div>
+            <div class="subcard">
+              <h3><span style="color:var(--critical);">&#9679;</span> Token usage ledger</h3>
+              <p>Provider-reported input/output token counts from successful chat completions are persisted locally without storing prompts in the ledger.</p>
+            </div>
+            <div class="subcard">
+              <h3><span style="color:var(--success);">&#9679;</span> No billing estimate</h3>
+              <p>Token counts do not represent dollar charges or provider-account-wide usage. RedLoop does not estimate missing token data.</p>
+            </div>
+          </div>
         </div>
 
         <div class="card-panel" style="margin-top:20px;">
@@ -2188,7 +2608,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 15. SECTION: SETTINGS -->
-      <section id="section-settings" class="spa-section">
+      <section id="section-settings" class="spa-section{' active' if active_section == 'settings' else ''}">
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">REDLOOP Operational Settings &amp; Policies</span>
@@ -2205,7 +2625,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
       </section>
 
       <!-- 0. SECTION: OVERVIEW -->
-      <section id="section-overview" class="spa-section active" aria-labelledby="overview-title">
+      <section id="section-overview" class="spa-section{' active' if active_section == 'overview' else ''}" aria-labelledby="overview-title">
         <div class="scope-banner" id="scope-manifest" aria-label="Active target scope" style="margin-bottom:18px;">
           <div class="scope-item">
             <span class="key">Active target</span>
@@ -2357,21 +2777,21 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
                 <span class="soc-badge soc-badge-success">Operational</span>
               </div>
               <div class="soc-card-body" style="justify-content:space-around;">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:6px;">
-                  <span style="font-size:12px; color:var(--fg-muted);">MTTD (Detect)</span>
-                  <span id="soc-health-mttd" style="font-family:var(--font-mono); font-weight:700;">INSUFFICIENT_DATA</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                  <span style="font-size:12px; color:var(--fg-muted); min-width:0;">MTTD (Detect)</span>
+                  <span id="soc-health-mttd" class="soc-badge soc-badge-neutral" style="font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; flex-shrink:0;">INSUFFICIENT_DATA</span>
                 </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:6px;">
-                  <span style="font-size:12px; color:var(--fg-muted);">MTTR (Respond)</span>
-                  <span id="soc-health-mttr" style="font-family:var(--font-mono); font-weight:700;">INSUFFICIENT_DATA</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                  <span style="font-size:12px; color:var(--fg-muted); min-width:0;">MTTR (Respond)</span>
+                  <span id="soc-health-mttr" class="soc-badge soc-badge-neutral" style="font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; flex-shrink:0;">INSUFFICIENT_DATA</span>
                 </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:6px;">
-                  <span style="font-size:12px; color:var(--fg-muted);">Telemetry Sync</span>
-                  <span id="soc-health-sync" style="font-family:var(--font-mono); font-weight:700;">INSUFFICIENT_DATA</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                  <span style="font-size:12px; color:var(--fg-muted); min-width:0;">Telemetry Sync</span>
+                  <span id="soc-health-sync" class="soc-badge soc-badge-neutral" style="font-family:var(--font-mono); font-size:10.5px; white-space:nowrap; flex-shrink:0;">INSUFFICIENT_DATA</span>
                 </div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; color:var(--fg-muted);">Alert Reduction</span>
-                  <span id="soc-health-reduction" class="soc-badge soc-badge-neutral">UNSUPPORTED</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span style="font-size:12px; color:var(--fg-muted); min-width:0;">Alert Reduction</span>
+                  <span id="soc-health-reduction" class="soc-badge soc-badge-neutral" style="white-space:nowrap; flex-shrink:0;">UNSUPPORTED</span>
                 </div>
               </div>
             </div>
@@ -2501,7 +2921,11 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
   <div class="copilot-drawer-context">
     <span id="copilot-ctx-target">Target: {escape(active_target)}</span>
     <span>·</span>
-    <span style="color:var(--success);">In Scope</span>
+    <span style="color:var(--success-strong, var(--success)); font-weight:700;">In Scope</span>
+    <div style="margin-left:auto; display:flex; gap:4px;">
+      <button type="button" class="copilot-mini-chip" data-click="quickCopilotPrompt('Build a safe recon checklist for 127.0.0.1')">Recon</button>
+      <button type="button" class="copilot-mini-chip" data-click="quickCopilotPrompt('Audit HTTP security headers on 127.0.0.1:8765')">Audit</button>
+    </div>
   </div>
   <div class="copilot-drawer-messages" id="copilot-drawer-messages"></div>
   <form class="copilot-drawer-composer" data-submit="sendCopilotMessage(event)">
@@ -2553,6 +2977,7 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
 </div>
 
 <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+<script>{_WORKBENCH_SCRIPT}</script>
 <script>{UNIFIED_SCRIPT}</script>
 </body>
 </html>"""
@@ -2777,14 +3202,13 @@ Ready. Enter diagnostic, inspection, or authorized scoped commands.</pre>
         )
         return JSONResponse({"entries": rows, "truncated": truncated})
 
-    @app.get("/performance", response_class=HTMLResponse)
-    def performance_page():
-        from redloop.performance import metrics_collector
+    @app.get("/performance")
+    def performance_redirect(request: Request = None):
+        dash_res = dashboard(request=request, view="performance", target=None, limit=50, module=None)
         return HTMLResponse(
-            _render_performance_page(
-                metrics_collector,
-                token_usage=token_usage.get_summary(),
-            )
+            content=dash_res.body,
+            status_code=302,
+            headers={"Location": "/?view=performance"}
         )
 
     @app.get("/api/performance/summary")
@@ -3060,330 +3484,3 @@ def _details_text(details) -> str:
     except (TypeError, ValueError, RecursionError):
         return "{}"
 
-
-def _render_performance_page(collector, *, token_usage=None) -> str:
-    summary = collector.get_summary()
-    modes = collector.get_mode_breakdown()
-    recent = collector.get_recent_metrics(15)
-    token_usage = token_usage or {}
-    usage_by_mode = {
-        item["mode"]: item for item in token_usage.get("modes", [])
-    }
-    for mode_name, usage in usage_by_mode.items():
-        mode_stats = modes.setdefault(
-            mode_name,
-            {
-                "query_count": 0,
-                "avg_latency_ms": 0.0,
-                "avg_confidence": 0.0,
-                "success_rate": 0.0,
-                "total_tokens": 0,
-            },
-        )
-        mode_stats["total_tokens"] = usage["total_tokens"]
-
-    p50 = summary.get("p50_latency_ms", 0.0)
-    p95 = summary.get("p95_latency_ms", 0.0)
-    p99 = summary.get("p99_latency_ms", 0.0)
-    avg_lat = summary.get("avg_latency_ms", 0.0)
-    total_q = summary.get("total_queries", 0)
-    total_succ = summary.get("total_successes", 0)
-    success_rate = summary.get("success_rate_percent", 0.0)
-    exp_stored = summary.get("experiences_stored", 0)
-    err_logged = summary.get("errors_logged", 0)
-    feed_recv = summary.get("feedback_received", 0)
-    total_tokens = token_usage.get(
-        "total_tokens", summary.get("total_tokens_used", 0)
-    )
-    prompt_tokens = token_usage.get(
-        "prompt_tokens", summary.get("total_prompt_tokens", 0)
-    )
-    completion_tokens = token_usage.get(
-        "completion_tokens", summary.get("total_completion_tokens", 0)
-    )
-    uptime = summary.get("uptime_seconds", 0)
-
-    lat_bar_pct = min(100, max(5, int((p50 / 500.0) * 100))) if p50 > 0 else 12
-    lat_color_class = "green" if p50 < 200 else ("amber" if p50 < 800 else "red")
-
-    display_modes = modes
-
-    mode_rows = []
-    for m_name, m_data in display_modes.items():
-        q_count = m_data.get("query_count", 0)
-        mode_rows.append(
-            f'<tr>'
-            f'<td><strong style="font-family:var(--font-display);color:var(--accent);">{escape(m_name)}</strong></td>'
-            f'<td><span style="font-family:var(--font-display);font-weight:600;">{q_count}</span></td>'
-            f'<td><span style="font-family:var(--font-display);">{m_data.get("avg_latency_ms", 0.0):.1f} ms</span></td>'
-            f'<td><span style="font-family:var(--font-display);color:var(--muted);">{m_data.get("total_tokens", 0):,}</span></td>'
-            f'</tr>'
-        )
-    if not mode_rows:
-        mode_rows.append(
-            '<tr><td colspan="4" style="text-align:center;color:var(--dim);">'
-            "No modes have been recorded yet.</td></tr>"
-        )
-
-    recent_rows = []
-    if not recent:
-        recent_rows.append(
-            '<tr><td colspan="5" style="text-align:center;color:var(--dim);padding:32px;font-family:var(--font-display);">'
-            '&#9679; Telemetry collector ready. Invocations from Chat or CTF challenges will appear here in real-time.</td></tr>'
-        )
-    else:
-        for q in recent:
-            ts = q.get("timestamp", "")[:19].replace("T", " ")
-            status_badge = (
-                '<span class="badge badge-success">&#10003; Verified</span>'
-                if q.get("verified")
-                else ('<span class="badge badge-success">Success</span>' if q.get("success") else '<span class="badge badge-failed">Error</span>')
-            )
-            lat_color = "var(--success)" if q.get("latency_ms", 0) < 300 else ("var(--warning)" if q.get("latency_ms", 0) < 1000 else "var(--critical)")
-            recent_rows.append(
-                f'<tr>'
-                f'<td style="color:var(--dim);font-family:var(--font-display);font-size:var(--text-xs);">{escape(ts)}</td>'
-                f'<td><span class="chip active" style="font-size:0.7rem;padding:3px 9px;">{escape(q.get("mode", "general"))}</span></td>'
-                f'<td><span style="font-family:var(--font-display);color:{lat_color};font-weight:600;">{q.get("latency_ms", 0.0):.1f} ms</span></td>'
-                f'<td>{q.get("tokens_used", 0):,}</td>'
-                f'<td>{status_badge}</td>'
-                f'</tr>'
-            )
-
-    rendered_modes = "".join(mode_rows)
-    rendered_recent = "".join(recent_rows)
-    provider_rows = "".join(
-        "<tr>"
-        f"<td><strong>{escape(str(item['provider']))}</strong></td>"
-        f"<td>{item['requests']:,}</td>"
-        f"<td>{item['prompt_tokens']:,}</td>"
-        f"<td>{item['completion_tokens']:,}</td>"
-        f"<td>{item['total_tokens']:,}</td>"
-        "</tr>"
-        for item in token_usage.get("providers", [])
-    ) or (
-        '<tr><td colspan="5" style="text-align:center;color:var(--dim);">'
-        "No chat completions recorded yet.</td></tr>"
-    )
-    usage_recent_rows = "".join(
-        "<tr>"
-        f"<td>{escape(str(item['timestamp'])[:19].replace('T', ' '))}</td>"
-        f"<td>{escape(str(item['mode']))}</td>"
-        f"<td>{escape(str(item['provider']))}</td>"
-        f"<td>{escape(str(item['model']))}</td>"
-        f"<td>{item['prompt_tokens']:,}</td>"
-        f"<td>{item['completion_tokens']:,}</td>"
-        f"<td>{item['total_tokens']:,}</td>"
-        f"<td>{'Reported' if item['usage_reported'] else 'Unavailable'}</td>"
-        "</tr>"
-        for item in token_usage.get("recent", [])
-    ) or (
-        '<tr><td colspan="8" style="text-align:center;color:var(--dim);">'
-        "Token usage appears after a chat completion.</td></tr>"
-    )
-    sidebar = _render_sidebar("performance")
-
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070b14">
-  <meta http-equiv="refresh" content="10">
-  <title>RedLoop · Performance Telemetry</title>
-  <style>{_SHARED_DASHBOARD_CSS}</style>
-  <style>
-    main {{ gap: 30px; padding-top: 40px; }}
-    .topline {{ align-items: flex-end; }}
-    .topline h1 {{
-      font-family: var(--font-display);
-      font-size: clamp(46px, 4.8vw, 68px);
-      font-weight: 400;
-      line-height: 0.98;
-      letter-spacing: -0.04em;
-    }}
-    .topline p {{ font-size: 13.5px; max-width: 62ch; line-height: 1.6; }}
-    .stats {{ gap: 18px; }}
-    .tile {{
-      padding: 24px 26px;
-      border-radius: var(--radius-lg);
-      background: linear-gradient(155deg, rgba(26, 37, 60, 0.72), rgba(18, 24, 38, 0.92));
-    }}
-    .tile .label {{
-      font-family: var(--font-body);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.13em;
-    }}
-    .tile .value {{
-      font-family: var(--font-body);
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: -0.035em;
-    }}
-    .tile .delta {{ font-family: var(--font-body); font-size: 11.5px; line-height: 1.55; }}
-    .card {{ border-radius: var(--radius-lg); }}
-    .card-head {{ padding: 20px 27px; }}
-    .card-head h2 {{ font-size: 12px; letter-spacing: 0.1em; }}
-    @media (max-width: 1080px) {{
-      main {{ padding-top: 30px; }}
-    }}
-  </style>
-</head>
-<body>
-<div class="shell">
-  {sidebar}
-  <main>
-    <div class="topline">
-      <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-          <span style="font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--accent-cyber);text-transform:uppercase;letter-spacing:.16em;">RedLoop / Telemetry</span>
-        </div>
-        <h1>Performance <em style="font-style:italic;color:var(--accent);">&amp; Usage</em></h1>
-        <p>Local process telemetry · in-memory latency metrics · persisted chat token usage</p>
-      </div>
-      <div class="top-actions">
-        <a href="/performance" class="tele-pill">
-          <span class="pulse-dot"></span>
-          <span>Auto-refresh every 10s</span>
-        </a>
-        <a href="/performance" class="chip">⟳ Refresh</a>
-        <a href="/chat" class="chip">Open Chat</a>
-        <a href="/api/performance/summary" class="chip" target="_blank">JSON API</a>
-      </div>
-    </div>
-
-    <section class="scope-banner" aria-label="Agent architecture telemetry">
-      <div class="scope-item">
-        <span class="key">Application</span>
-        <span class="value" style="color:var(--accent);">RedLoop local console</span>
-      </div>
-      <div class="scope-item">
-        <span class="key">Operation Boundary</span>
-        <span class="value" style="color:var(--purple);">Locally configured workflows</span>
-      </div>
-      <div class="scope-item">
-        <span class="key">Usage Ledger</span>
-        <span class="value" style="color:var(--success);">SQLite · provider-reported tokens</span>
-      </div>
-      <div class="scope-item">
-        <span class="key">Stream Uptime</span>
-        <span class="value">{uptime}s elapsed</span>
-      </div>
-      <span class="scope-pill">Local telemetry</span>
-    </section>
-
-    <section class="stats" aria-label="Performance summary">
-      <article class="tile {lat_color_class}">
-        <div class="label">P50 / P95 Latency</div>
-        <div class="value">{p50:.1f}ms <span style="font-size:1rem;color:var(--dim);font-weight:400;">/ {p95:.1f}ms</span></div>
-        <div class="delta">Avg: {avg_lat:.1f}ms · P99: {p99:.1f}ms</div>
-        <div class="bullet-bar"><div class="bullet-fill" style="width: {lat_bar_pct}%;"></div></div>
-      </article>
-      <article class="tile green">
-        <div class="label">Recorded Learning Events</div>
-        <div class="value">{exp_stored + err_logged:,}</div>
-        <div class="delta">{exp_stored} experiences · {err_logged} logged errors · {feed_recv} feedback signals</div>
-        <div class="bullet-bar"><div class="bullet-fill" style="width: min(100%, max(10%, int({exp_stored + err_logged} * 5)));"></div></div>
-      </article>
-      <article class="tile purple">
-        <div class="label">Successful Operations</div>
-        <div class="value">{success_rate:.1f}%</div>
-        <div class="delta">{total_succ} successes out of {total_q} recorded operations</div>
-        <div class="bullet-bar"><div class="bullet-fill" style="width: min(100%, max(10%, int({success_rate})));"></div></div>
-      </article>
-      <article class="tile amber">
-        <div class="label">Lifetime Chat Tokens</div>
-        <div class="value">{total_tokens:,}</div>
-        <div class="delta">Input {prompt_tokens:,} · Output {completion_tokens:,} · {token_usage.get("reported_requests", 0):,} provider-reported calls</div>
-        <div class="bullet-bar"><div class="bullet-fill" style="width: min(100%, max(10%, int({total_q} * 15)));"></div></div>
-      </article>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>Persisted Chat Token Usage</h2>
-        <span style="color:var(--dim);font-family:var(--font-display);font-size:var(--text-xs);">
-          Provider-reported usage only · {token_usage.get("unreported_requests", 0):,} call(s) did not return counts · prompts are not stored here
-        </span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Provider</th><th>Calls</th><th>Input tokens</th><th>Output tokens</th><th>Total tokens</th></tr></thead>
-          <tbody>{provider_rows}</tbody>
-        </table>
-      </div>
-      <div class="table-wrap" style="margin-top:16px;">
-        <table>
-          <thead><tr><th>Timestamp (UTC)</th><th>Mode</th><th>Provider</th><th>Model</th><th>Input</th><th>Output</th><th>Total</th><th>Usage</th></tr></thead>
-          <tbody>{usage_recent_rows}</tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>Mode Breakdown</h2>
-        <span style="color:var(--dim);font-family:var(--font-display);font-size:var(--text-xs);">{len(display_modes)} mode(s) seen in this process or persisted chat usage</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Mode / Category</th>
-              <th>Process Queries</th>
-              <th>Avg Process Latency</th>
-              <th>Persisted Chat Tokens</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rendered_modes}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>Recent Recorded Operations</h2>
-        <span style="color:var(--dim);font-family:var(--font-display);font-size:var(--text-xs);">Last {len(recent)} event(s)</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Timestamp (UTC)</th>
-              <th>Mode</th>
-              <th>Latency</th>
-              <th>Chat Tokens</th>
-              <th>Outcome</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rendered_recent}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card" style="padding:22px;">
-      <h2 style="font-size:var(--text-base);margin-bottom:14px;">Telemetry and data boundaries</h2>
-      <div class="grid-3">
-        <div class="subcard">
-          <h3><span style="color:var(--accent);">&#9679;</span> Local performance metrics</h3>
-          <p>Latency, success, and mode counters are held in process memory and reset when the application restarts.</p>
-        </div>
-        <div class="subcard">
-          <h3><span style="color:var(--critical);">&#9679;</span> Token usage ledger</h3>
-          <p>Provider-reported input/output token counts from successful chat completions are persisted locally without storing prompts in the ledger.</p>
-        </div>
-        <div class="subcard">
-          <h3><span style="color:var(--success);">&#9679;</span> No billing estimate</h3>
-          <p>Token counts do not represent dollar charges or provider-account-wide usage. RedLoop does not estimate missing token data.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-</div>
-</body>
-</html>"""

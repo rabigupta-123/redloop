@@ -127,13 +127,13 @@ button { font-family: inherit; font-size: inherit; }
   white-space: nowrap;
 }
 
-.sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
-.nav-section { margin-bottom: 20px; }
-.navlabel {
-  padding: 10px 14px 4px;
-  font-size: 9.5px;
+.sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 16px; }
+.nav-section { margin-bottom: 16px; }
+.navlabel, .nav-label {
+  padding: 14px 16px 6px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--fg-subtle);
   font-family: var(--font-mono);
@@ -207,10 +207,13 @@ button { font-family: inherit; font-size: inherit; }
 /* TOPBAR */
 .topbar {
   height: 58px;
-  padding: 0 28px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -223,15 +226,20 @@ button { font-family: inherit; font-size: inherit; }
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .page-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   font-family: var(--font-mono);
   color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .scope-pill {
@@ -272,7 +280,9 @@ button { font-family: inherit; font-size: inherit; }
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .target-select-wrap {
@@ -314,13 +324,15 @@ button { font-family: inherit; font-size: inherit; }
   border: 1px solid var(--border);
   color: var(--fg);
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s ease;
   user-select: none;
 }
@@ -888,13 +900,16 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   background: rgba(79, 140, 255, 0.1);
-  border: 1px solid rgba(79, 140, 255, 0.25);
-  border-radius: 6px;
+  border: 1px solid rgba(79, 140, 255, 0.28);
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 600;
   color: var(--accent-blue);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .chat-messages {
@@ -1133,19 +1148,24 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
   width: 480px;
   max-width: 90vw;
   height: 100vh;
-  background: rgba(18, 24, 38, 0.86);
+  background: rgba(18, 24, 38, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-left: 1px solid rgba(6, 182, 212, 0.28);
-  box-shadow: -12px 0 48px rgba(0, 0, 0, 0.8), -2px 0 20px rgba(6, 182, 212, 0.12);
+  box-shadow: none;
   z-index: 100;
   transform: translateX(100%);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
   display: flex;
   flex-direction: column;
 }
 .copilot-drawer.open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  box-shadow: -12px 0 48px rgba(0, 0, 0, 0.55), -2px 0 20px rgba(6, 182, 212, 0.12);
 }
 
 .copilot-drawer-header {
@@ -1891,32 +1911,120 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
 /* LIGHT THEME STRUCTURAL OVERRIDES */
 :root[data-theme="light"] body {
   background:
-    radial-gradient(1200px 520px at 50% -120px, rgba(59, 130, 246, 0.10), transparent 62%),
-    radial-gradient(680px 380px at 92% 8%, rgba(219, 234, 254, 0.72), transparent 60%),
+    radial-gradient(1200px 520px at 50% -120px, rgba(249, 115, 22, 0.08), transparent 62%),
+    radial-gradient(680px 380px at 92% 8%, rgba(255, 237, 213, 0.65), transparent 60%),
     var(--bg);
 }
 :root[data-theme="light"] .sidebar {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FD 100%);
-  box-shadow: 4px 0 30px rgba(23, 43, 77, 0.06);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F4 100%);
+  box-shadow: 4px 0 28px rgba(31, 27, 22, 0.05);
 }
 :root[data-theme="light"] .topbar { background: var(--surface-glass); }
 :root[data-theme="light"] .brand-mark {
   background: linear-gradient(135deg, var(--accent-button), var(--accent-button-hover));
-  color: #FFFFFF; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.22);
+  color: #FFFFFF; box-shadow: 0 6px 18px rgba(234, 88, 12, 0.22);
 }
 :root[data-theme="light"] .nav-item:hover {
   background: var(--accent-soft); color: var(--fg);
-  border-color: #BFDBFE;
+  border-color: rgba(234, 88, 12, 0.28);
 }
 :root[data-theme="light"] .nav-item.active {
   background: var(--accent-soft); color: var(--fg);
-  border-color: #93C5FD;
+  border-color: rgba(234, 88, 12, 0.42);
   box-shadow: inset 3px 0 0 var(--accent-strong);
 }
 :root[data-theme="light"] .nav-item.active::before {
   background: var(--accent-strong); box-shadow: none;
 }
 :root[data-theme="light"] .btn-primary { color: #FFFFFF; }
+:root[data-theme="light"] .btn-action kbd {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--fg-muted);
+}
+:root[data-theme="light"] .btn-primary kbd {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #FFFFFF;
+}
+:root[data-theme="light"] .scope-banner {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-md);
+  color: var(--fg);
+}
+:root[data-theme="light"] .scope-item .key { color: var(--fg-muted); }
+:root[data-theme="light"] .scope-item .value { color: var(--fg); }
+:root[data-theme="light"] .scope-pill.muted {
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  border-color: var(--border);
+  box-shadow: none;
+}
+:root[data-theme="light"] .tile {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-md);
+}
+:root[data-theme="light"] .tile:hover {
+  border-color: rgba(234, 88, 12, 0.45);
+  box-shadow: var(--shadow-lg);
+}
+:root[data-theme="light"] .tile::before { box-shadow: none; }
+:root[data-theme="light"] .tile .bullet-bar { background: var(--surface-2); }
+:root[data-theme="light"] .card {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-md);
+}
+:root[data-theme="light"] .card-head {
+  background: var(--surface-2);
+  border-bottom-color: var(--border);
+}
+:root[data-theme="light"] .card table th {
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  border-bottom-color: var(--border);
+}
+:root[data-theme="light"] .card table td {
+  color: var(--fg);
+  border-bottom-color: var(--border);
+}
+:root[data-theme="light"] .chip {
+  background: var(--surface);
+  color: var(--fg);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .chip:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent-strong);
+}
+:root[data-theme="light"] .chip.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent-strong);
+  box-shadow: none;
+}
+:root[data-theme="light"] .tele-pill {
+  background: var(--accent-soft);
+  border-color: rgba(234, 88, 12, 0.28);
+  color: var(--accent-ink);
+}
+:root[data-theme="light"] .copilot-drawer {
+  background: rgba(255, 255, 255, 0.96);
+  border-left-color: var(--border);
+}
+:root[data-theme="light"] .copilot-drawer.open {
+  box-shadow: -12px 0 40px rgba(31, 27, 22, 0.14);
+}
+:root[data-theme="light"] .copilot-drawer-header,
+:root[data-theme="light"] .copilot-drawer-composer {
+  background: var(--surface);
+}
+:root[data-theme="light"] .copilot-drawer-context {
+  background: var(--surface-2);
+}
 :root[data-theme="light"] .card-panel,
 :root[data-theme="light"] .kpi-card,
 :root[data-theme="light"] .overview-kpi,
@@ -1963,7 +2071,6 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
 :root[data-theme="light"] .btn-send { background: linear-gradient(135deg, var(--accent-button), var(--accent-button-hover)); color: #FFFFFF; }
 :root[data-theme="light"] .badge-blocked { background: var(--surface-2); }
 :root[data-theme="light"] .shimmer { background: var(--surface-2); }
-:root[data-theme="light"] #terminal-output { background: #F5F8FC !important; color: #166534 !important; }
 
 /* RESPONSIVE: 768–1199 icon rail + two-column, <768 single column */
 @media (max-width: 1199px) {
@@ -1994,8 +2101,15 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
 @media (max-width: 900px) {
   .topbar-right .btn-action:not(.btn-primary) { display: none; }
 }
-@media (max-width: 1500px) {
+@media (max-width: 1720px) {
   #topbar-inv-pill { display: none; }
+}
+@media (max-width: 1580px) {
+  #topbar-operator-pill { display: none; }
+}
+@media (max-width: 1320px) {
+  #topbar-task-status { display: none; }
+  .topbar-right .btn-action kbd { display: none; }
 }
 @media (max-width: 767px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -2075,6 +2189,1169 @@ tr:hover td { background: rgba(79, 140, 255, 0.03); }
   .table-count { margin-left: 0; }
   .toast-region { right: 12px; bottom: 12px; left: 12px; max-width: none; }
 }
+
+/* Performance Telemetry Consolidation */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.subcard {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.subcard h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--fg);
+}
+.subcard p {
+  font-size: 12px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+.tele-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse-glow 2s infinite ease-in-out;
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* =========================================================================
+   REAL INTERACTIVE TERMINAL CONSOLE (Dark + Light Theme High-Contrast)
+   ========================================================================= */
+.rl-term-shell {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #1e293b;
+  background: #0d1322;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+  min-height: calc(100vh - 138px);
+}
+.rl-term-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #111827;
+  border-bottom: 1px solid #1e293b;
+  flex-wrap: wrap;
+}
+.rl-term-chrome-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.rl-term-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+}
+.rl-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rl-dot-red { background: #ef4444; }
+.rl-dot-amber { background: #f59e0b; }
+.rl-dot-green { background: #22c55e; }
+
+.rl-term-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.rl-term-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.rl-term-tab:hover {
+  background: rgba(148, 163, 184, 0.12);
+  color: #f1f5f9;
+}
+.rl-term-tab.active {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+.rl-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.rl-term-tab.active .rl-tab-dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+}
+.rl-tab-close {
+  margin-left: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: #94a3b8;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.rl-tab-close:hover { color: #f87171; background: rgba(248, 113, 113, 0.15); }
+.rl-term-tab-add {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid #334155;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.rl-term-tab-add:hover {
+  background: #1e293b;
+  color: #ffffff;
+  border-color: #f97316;
+}
+
+.rl-term-chrome-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rl-term-env-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rl-term-select {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  cursor: pointer;
+}
+.rl-term-select:focus { outline: none; border-color: #f97316; }
+.rl-term-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.rl-term-badge-ok {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+.rl-term-badge-warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.rl-term-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rl-term-btn {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #e2e8f0;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.rl-term-btn:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #64748b;
+}
+
+.rl-term-searchbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
+}
+.rl-term-search-input {
+  flex: 1;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.rl-term-search-input::placeholder { color: #94a3b8; }
+.rl-term-search-input:focus { outline: none; border-color: #f97316; }
+.rl-term-search-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+/* Main Terminal Canvas — ALWAYS High-Contrast Dark Terminal Surface */
+.rl-term-screen {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  background: #090e1a;
+  color: #f1f5f9;
+  padding: 16px 18px;
+  cursor: text;
+  min-height: 440px;
+  max-height: calc(100vh - 250px);
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: var(--rl-term-font-size, 13px);
+  line-height: 1.55;
+}
+.rl-term-output {
+  flex: 0 0 auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #f1f5f9;
+}
+.rl-term-block {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+.rl-term-block:last-child { border-bottom: none; }
+.rl-term-cmd-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.rl-term-cmd-prompt {
+  color: #4ade80;
+  font-weight: 700;
+  user-select: none;
+  flex-shrink: 0;
+}
+.rl-term-cmd-text {
+  color: #ffffff;
+  font-weight: 600;
+}
+.rl-term-stdout {
+  color: #e2e8f0;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.rl-term-stderr {
+  color: #fca5a5;
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.rl-term-block-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.rl-term-exit-ok { color: #4ade80; font-weight: 700; }
+.rl-term-exit-err { color: #f87171; font-weight: 700; }
+.rl-term-sys { color: #38bdf8; font-size: 12px; margin-bottom: 6px; }
+.rl-term-match { background: rgba(250, 204, 21, 0.35); color: #fef08a; border-radius: 2px; }
+
+/* Inline Prompt Row Inside Terminal */
+.rl-term-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  margin-top: 2px;
+}
+.rl-term-prompt {
+  color: #4ade80;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+.rl-term-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.rl-term-input {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  caret-color: #4ade80;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  line-height: 1.5;
+  padding: 2px 0;
+  position: relative;
+  z-index: 2;
+}
+.rl-term-input::placeholder {
+  color: #64748b !important;
+}
+.rl-term-ghost {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #475569;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  pointer-events: none;
+  white-space: pre;
+  overflow: hidden;
+  max-width: 100%;
+  z-index: 1;
+}
+.rl-term-run-btn {
+  background: #ea580c;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+.rl-term-run-btn:hover { background: #f97316; }
+.rl-term-stop-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rl-term-stop-btn:hover { background: #ef4444; }
+
+/* Terminal Footer */
+.rl-term-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  background: #111827;
+  border-top: 1px solid #1e293b;
+  flex-wrap: wrap;
+}
+.rl-term-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rl-qchip {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.rl-qchip:hover {
+  background: rgba(249, 115, 22, 0.18);
+  border-color: #f97316;
+  color: #ffffff;
+}
+.rl-term-statusline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.rl-term-status { color: #4ade80; font-weight: 700; }
+.rl-term-sep { opacity: 0.5; }
+
+/* LIGHT THEME OVERRIDES FOR TERMINAL CHROME (High-Contrast Canvas Preserved!) */
+:root[data-theme="light"] .rl-term-shell {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+}
+:root[data-theme="light"] .rl-term-chrome,
+:root[data-theme="light"] .rl-term-footer {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+:root[data-theme="light"] .rl-term-tab {
+  color: #475569;
+}
+:root[data-theme="light"] .rl-term-tab:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+:root[data-theme="light"] .rl-term-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+:root[data-theme="light"] .rl-term-tab.active .rl-tab-dot {
+  background: #16a34a;
+  box-shadow: none;
+}
+:root[data-theme="light"] .rl-term-tab-add {
+  border-color: #cbd5e1;
+  color: #334155;
+  background: #ffffff;
+}
+:root[data-theme="light"] .rl-term-tab-add:hover {
+  border-color: #ea580c;
+  color: #ea580c;
+  background: #fff7ed;
+}
+:root[data-theme="light"] .rl-term-select {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+:root[data-theme="light"] .rl-term-badge-ok {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+:root[data-theme="light"] .rl-term-badge-warn {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+:root[data-theme="light"] .rl-term-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+:root[data-theme="light"] .rl-term-btn:hover {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #c2410c;
+}
+:root[data-theme="light"] .rl-term-searchbar {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+:root[data-theme="light"] .rl-term-search-input {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+:root[data-theme="light"] .rl-term-search-count { color: #475569; }
+:root[data-theme="light"] .rl-term-screen {
+  background: #0f172a;
+  color: #f8fafc;
+}
+:root[data-theme="light"] .rl-term-output { color: #f8fafc; }
+:root[data-theme="light"] .rl-qchip {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+:root[data-theme="light"] .rl-qchip:hover {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #c2410c;
+}
+.rl-kali-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 6px;
+  border-right: 1px solid #1e293b;
+  margin-right: 2px;
+}
+.rl-kali-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.rl-kali-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rl-kali-prompt-box {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.rl-kali-line1 {
+  font-family: var(--font-mono);
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rl-kali-line2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rl-k-blue { color: #38bdf8; font-weight: 700; }
+.rl-k-user { color: #4ade80; font-weight: 700; }
+.rl-k-path { color: #ffffff; font-weight: 700; }
+.rl-k-arrow { flex-shrink: 0; user-select: none; }
+.rl-term-run-subtle {
+  background: transparent;
+  color: #475569;
+  border: 1px solid #1e293b;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+.rl-term-run-subtle:hover {
+  color: #38bdf8;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.10);
+}
+.rl-term-block {
+  margin-bottom: 8px;
+}
+.rl-term-block-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #64748b;
+}
+:root[data-theme="light"] .rl-kali-brand { border-right-color: #e2e8f0; }
+:root[data-theme="light"] .rl-kali-title { color: #0f172a; }
+:root[data-theme="light"] .rl-term-screen { background: #0d1117; color: #f1f5f9; }
+
+/* ARTEXT / PENTESTGPT CYBER COPILOT MODE BAR */
+.chat-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.chat-mode-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.chat-mode-pill:hover {
+  color: var(--fg);
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.chat-mode-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent-strong);
+  font-weight: 700;
+}
+.code-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.run-term-code {
+  color: #4ade80 !important;
+  border-color: rgba(74, 222, 128, 0.35) !important;
+}
+.run-term-code:hover {
+  background: rgba(74, 222, 128, 0.16) !important;
+  color: #ffffff !important;
+}
+:root[data-theme="light"] .run-term-code {
+  color: #15803d !important;
+  border-color: rgba(22, 163, 74, 0.38) !important;
+}
+:root[data-theme="light"] .run-term-code:hover {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+
+/* COPILOT TYPOGRAPHY, MESSAGE CARDS & DRAWER THEME POLISH */
+.turn-user {
+  border-radius: 14px 4px 14px 14px;
+  padding: 13px 17px;
+}
+.turn-assistant {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-strong);
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.turn-content {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--fg);
+  word-break: break-word;
+}
+.turn-content h1, .turn-content h2, .turn-content h3 {
+  color: var(--fg);
+  margin: 14px 0 8px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.turn-content h1 { font-size: 17px; }
+.turn-content h2 { font-size: 15px; }
+.turn-content h3 { font-size: 13.5px; color: var(--accent-strong); }
+.turn-content p { margin: 0 0 10px; }
+.turn-content p:last-child { margin-bottom: 0; }
+.turn-content ul, .turn-content ol { margin: 6px 0 10px 20px; padding: 0; }
+.turn-content li { margin-bottom: 5px; }
+.turn-content code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--accent-strong);
+}
+.turn-content pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.turn-content blockquote {
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-left: 3px solid var(--info);
+  background: var(--info-bg);
+  border-radius: 0 8px 8px 0;
+  color: var(--fg);
+  font-size: 12.5px;
+}
+.copilot-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  padding: 4px 0;
+}
+.copilot-thinking-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse-glow 1.2s infinite ease-in-out;
+}
+.copilot-msg {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  border: 1px solid var(--border);
+}
+.copilot-msg-user {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+.copilot-msg-assistant {
+  background: var(--surface-2);
+  border-color: var(--border);
+  border-left: 3px solid var(--accent);
+}
+.copilot-msg-head {
+  font-size: 10.5px;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.copilot-mini-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copilot-mini-chip:hover {
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+:root[data-theme="light"] .turn-assistant {
+  background: #FFFFFF;
+  border-color: var(--border);
+  border-left: 3px solid var(--accent-strong);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-theme="light"] .turn-user {
+  background: #FFF7ED;
+  border-color: rgba(234, 88, 12, 0.30);
+  border-right: 3px solid var(--accent-strong);
+  color: #1F1B16;
+}
+:root[data-theme="light"] .turn-content code {
+  background: #FFF1E6;
+  color: #C2410C;
+}
+:root[data-theme="light"] .copilot-msg-user {
+  background: #FFF7ED;
+  border-color: rgba(234, 88, 12, 0.32);
+}
+:root[data-theme="light"] .copilot-msg-assistant {
+  background: #FFFFFF;
+  border-color: var(--border);
+  border-left: 3px solid var(--accent-strong);
+}
+.chat-welcome-hero {
+  margin: auto;
+  max-width: 660px;
+  text-align: center;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.chat-welcome-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  background: linear-gradient(135deg, var(--accent-button), var(--accent-strong));
+  color: #ffffff;
+  box-shadow: var(--shadow-glow);
+}
+.chat-welcome-hero h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.02em;
+}
+.chat-welcome-sub {
+  font-size: 13px;
+  color: var(--fg-muted);
+  max-width: 52ch;
+  line-height: 1.6;
+}
+.chat-welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+.chat-welcome-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.chat-welcome-card:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.chat-welcome-card strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: var(--fg);
+}
+.chat-welcome-card span {
+  display: block;
+  font-size: 11px;
+  color: var(--fg-muted);
+  line-height: 1.4;
+}
+.btn-attach.voice-active,
+.composer-icon-btn.voice-active {
+  color: #ef4444 !important;
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+}
+
+/* SPACIOUS MODERN COMPOSER & ADVANCED ATTACHMENTS */
+.chat-main-pane { position: relative; }
+.chat-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.chat-drop-box {
+  border: 2px dashed var(--accent-strong);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 36px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.chat-drop-box span:last-child { font-size: 12px; color: var(--fg-muted); }
+
+.chat-bottom {
+  padding: 14px 24px 20px;
+  border-top: none;
+  background: transparent;
+}
+.chat-composer-card {
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px 8px;
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.chat-composer-card:focus-within {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px var(--border-glow), var(--shadow-md);
+}
+:root[data-theme="light"] .chat-composer-card {
+  background: #FFFFFF;
+  border-color: #E5D5C5;
+}
+.chat-composer-textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 4px 6px 8px;
+  min-height: 38px;
+  max-height: 180px;
+}
+.chat-composer-textarea::placeholder { color: var(--fg-subtle); }
+.chat-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+.chat-composer-left, .chat-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.composer-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.composer-icon-btn:hover {
+  color: var(--fg);
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.composer-icon-btn svg { width: 16px; height: 16px; }
+.composer-mode-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.composer-mode-select:focus { outline: none; border-color: var(--accent-strong); }
+.composer-send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, var(--accent-button), var(--accent-strong));
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.composer-send-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+}
+.composer-send-btn svg { width: 16px; height: 16px; }
+
+.attach-menu-wrap { position: relative; }
+.attach-popover {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.attach-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+.attach-popover-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.attached-tray:empty { display: none; }
+.attached-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.attached-file-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  max-width: 240px;
+}
+.attached-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.attached-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.attached-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.attached-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.attached-size {
+  font-size: 10px;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+.attached-remove {
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.attached-remove:hover { color: var(--critical); background: var(--critical-bg); }
+.attached-summary {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  color: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.attached-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-ink);
+  cursor: pointer;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.user-turn-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.user-turn-file-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+}
 """
 
 
@@ -2129,13 +3406,61 @@ UNIFIED_SCRIPT = """
   function $(selector) { return document.querySelector(selector); }
   function $$(selector) { return document.querySelectorAll(selector); }
 
-  // --- NAVIGATION (No Page Reloads) ---
-  window.switchSection = function(sectionId) {
-    if (!sectionId) sectionId = 'chat';
+  // --- CLEAN URL PATH REGISTRY & ROUTING ---
+  const ROUTE_PATH_MAP = {
+    '/': 'system-health',
+    '/overview': 'overview',
+    '/command-center': 'overview',
+    '/workbench': 'investigations',
+    '/workbench/copilot': 'chat',
+    '/workbench/assessment': 'assessments',
+    '/workbench/security': 'tools',
+    '/workbench/recon': 'tools',
+    '/workbench/web-security': 'tools',
+    '/workbench/api-security': 'tools',
+    '/workbench/osint': 'osint',
+    '/workbench/forensics': 'email-footprint',
+    '/workbench/evidence': 'evidence',
+    '/workbench/reporting': 'reports',
+    '/soc': 'investigations',
+    '/evidence': 'evidence',
+    '/reports': 'reports',
+    '/chat': 'chat',
+    '/performance': 'system-health',
+    '/terminal': 'terminal',
+    '/settings': 'settings'
+  };
+
+  const SECTION_CLEAN_PATHS = {
+    'system-health': '/',
+    'overview': '/overview',
+    'chat': '/workbench/copilot',
+    'copilot': '/workbench/copilot',
+    'assessments': '/workbench/assessment',
+    'workbench': '/workbench',
+    'tools': '/workbench/security',
+    'investigations': '/workbench',
+    'evidence': '/evidence',
+    'graph': '/workbench/assessment',
+    'osint': '/workbench/osint',
+    'email-footprint': '/workbench/forensics',
+    'threat-intel': '/workbench/security',
+    'identity': '/workbench/security',
+    'findings': '/workbench/security',
+    'reports': '/reports',
+    'audit': '/evidence',
+    'providers': '/settings',
+    'terminal': '/terminal',
+    'settings': '/settings'
+  };
+
+  // --- NAVIGATION (No Page Reloads, Clean URLs) ---
+  window.switchSection = function(sectionId, updateUrl = true) {
+    if (!sectionId) sectionId = 'system-health';
     // Resolve aliases
     const aliases = {
       'copilot': 'chat',
-      'workbench': 'assessments',
+      'workbench': 'investigations',
       'tasks': 'investigations',
       'performance': 'system-health'
     };
@@ -2165,8 +3490,11 @@ UNIFIED_SCRIPT = """
       titleEl.textContent = activeLink ? activeLink.textContent.toUpperCase() : sectionId.toUpperCase();
     }
 
-    if (history.pushState) {
-      history.pushState({ section: sectionId }, '', '#' + sectionId);
+    if (updateUrl && window.history && window.history.pushState) {
+      const cleanPath = SECTION_CLEAN_PATHS[sectionId] || ('/' + sectionId);
+      if (window.location.pathname !== cleanPath) {
+        window.history.pushState({ section: sectionId }, '', cleanPath);
+      }
     }
 
     // Lazy load section data
@@ -2179,21 +3507,184 @@ UNIFIED_SCRIPT = """
     if (sectionId === 'threat-intel') loadVirusTotalStatus();
     if (sectionId === 'identity') loadIdentityClusters();
     if (sectionId === 'audit') verifyAuditCheckpoint();
-    if (sectionId === 'system-health') loadLowConfidenceQueue();
+    if (sectionId === 'system-health') {
+      loadPerformanceData();
+      loadLowConfidenceQueue();
+      if (!window._perfInterval) {
+        window._perfInterval = setInterval(() => {
+          if (state.section === 'system-health') {
+            loadPerformanceData();
+          } else {
+            clearInterval(window._perfInterval);
+            window._perfInterval = null;
+          }
+        }, 10000);
+      }
+    } else {
+      if (window._perfInterval) {
+        clearInterval(window._perfInterval);
+        window._perfInterval = null;
+      }
+    }
     if (sectionId === 'providers') loadCoreIntegrations();
+  };
+
+  window.loadPerformanceData = async function() {
+    try {
+      const res = await fetch('/api/performance/summary');
+      if (!res.ok) return;
+      const data = await res.json();
+      const sum = data.summary || {};
+      const usage = data.token_usage || {};
+      const modes = data.modes || {};
+      const recent = data.recent || [];
+
+      const uptimeEl = $('#perf-stream-uptime');
+      if (uptimeEl && sum.uptime_seconds !== undefined) {
+        uptimeEl.textContent = sum.uptime_seconds + 's elapsed';
+      }
+
+      const p50 = sum.p50_latency_ms || 0;
+      const p95 = sum.p95_latency_ms || 0;
+      const p99 = sum.p99_latency_ms || 0;
+      const avgLat = sum.avg_latency_ms || 0;
+      const latVal = $('#perf-val-latency');
+      if (latVal) latVal.innerHTML = `${p50.toFixed(1)}ms <span style="font-size:1rem;color:var(--dim, var(--fg-muted));font-weight:400;">/ ${p95.toFixed(1)}ms</span>`;
+      const latDelta = $('#perf-delta-latency');
+      if (latDelta) latDelta.textContent = `Avg: ${avgLat.toFixed(1)}ms · P99: ${p99.toFixed(1)}ms`;
+      const latBar = $('#perf-bar-latency');
+      if (latBar) latBar.style.width = Math.min(100, Math.max(5, Math.floor((p50 / 500.0) * 100))) + '%';
+
+      const exp = sum.experiences_stored || 0;
+      const err = sum.errors_logged || 0;
+      const feed = sum.feedback_received || 0;
+      const learnVal = $('#perf-val-learning');
+      if (learnVal) learnVal.textContent = (exp + err).toLocaleString();
+      const learnDelta = $('#perf-delta-learning');
+      if (learnDelta) learnDelta.textContent = `${exp} experiences · ${err} logged errors · ${feed} feedback signals`;
+      const learnBar = $('#perf-bar-learning');
+      if (learnBar) learnBar.style.width = Math.min(100, Math.max(10, Math.floor((exp + err) * 5))) + '%';
+
+      const succRate = sum.success_rate_percent || 0;
+      const totalQ = sum.total_queries || 0;
+      const totalSucc = sum.total_successes || 0;
+      const succVal = $('#perf-val-success');
+      if (succVal) succVal.textContent = `${succRate.toFixed(1)}%`;
+      const succDelta = $('#perf-delta-success');
+      if (succDelta) succDelta.textContent = `${totalSucc} successes out of ${totalQ} recorded operations`;
+      const succBar = $('#perf-bar-success');
+      if (succBar) succBar.style.width = Math.min(100, Math.max(10, Math.floor(succRate))) + '%';
+
+      const totalTokens = usage.total_tokens || sum.total_tokens_used || 0;
+      const promptTokens = usage.prompt_tokens || sum.total_prompt_tokens || 0;
+      const complTokens = usage.completion_tokens || sum.total_completion_tokens || 0;
+      const reportedCalls = usage.reported_requests || 0;
+      const tokVal = $('#perf-val-tokens');
+      if (tokVal) tokVal.textContent = totalTokens.toLocaleString();
+      const tokDelta = $('#perf-delta-tokens');
+      if (tokDelta) tokDelta.textContent = `Input ${promptTokens.toLocaleString()} · Output ${complTokens.toLocaleString()} · ${reportedCalls.toLocaleString()} provider-reported calls`;
+      const tokBar = $('#perf-bar-tokens');
+      if (tokBar) tokBar.style.width = Math.min(100, Math.max(10, Math.floor(totalQ * 15))) + '%';
+
+      const provTbody = $('#perf-providers-tbody');
+      if (provTbody && usage.providers) {
+        if (usage.providers.length === 0) {
+          provTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--dim, var(--fg-muted));">No chat completions recorded yet.</td></tr>';
+        } else {
+          provTbody.innerHTML = usage.providers.map(p => `<tr>
+            <td><strong>${escapeHtml(p.provider)}</strong></td>
+            <td>${p.requests.toLocaleString()}</td>
+            <td>${p.prompt_tokens.toLocaleString()}</td>
+            <td>${p.completion_tokens.toLocaleString()}</td>
+            <td>${p.total_tokens.toLocaleString()}</td>
+          </tr>`).join('');
+        }
+      }
+
+      const recUsageTbody = $('#perf-recent-usage-tbody');
+      if (recUsageTbody && usage.recent) {
+        if (usage.recent.length === 0) {
+          recUsageTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--dim, var(--fg-muted));">Token usage appears after a chat completion.</td></tr>';
+        } else {
+          recUsageTbody.innerHTML = usage.recent.map(r => `<tr>
+            <td>${escapeHtml((r.timestamp || '').slice(0, 19).replace('T', ' '))}</td>
+            <td>${escapeHtml(r.mode || '')}</td>
+            <td>${escapeHtml(r.provider || '')}</td>
+            <td>${escapeHtml(r.model || '')}</td>
+            <td>${(r.prompt_tokens || 0).toLocaleString()}</td>
+            <td>${(r.completion_tokens || 0).toLocaleString()}</td>
+            <td>${(r.total_tokens || 0).toLocaleString()}</td>
+            <td>${r.usage_reported ? 'Reported' : 'Unavailable'}</td>
+          </tr>`).join('');
+        }
+      }
+
+      const modesTbody = $('#perf-modes-tbody');
+      if (modesTbody) {
+        const modeKeys = Object.keys(modes);
+        if (modeKeys.length === 0) {
+          modesTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--dim, var(--fg-muted));">No modes have been recorded yet.</td></tr>';
+        } else {
+          modesTbody.innerHTML = modeKeys.map(k => {
+            const m = modes[k] || {};
+            return `<tr>
+              <td><strong style="font-family:var(--font-display);color:var(--accent);">${escapeHtml(k)}</strong></td>
+              <td><span style="font-family:var(--font-display);font-weight:600;">${m.query_count || 0}</span></td>
+              <td><span style="font-family:var(--font-display);">${(m.avg_latency_ms || 0).toFixed(1)} ms</span></td>
+              <td><span style="font-family:var(--font-display);color:var(--dim, var(--fg-muted));">${(m.total_tokens || 0).toLocaleString()}</span></td>
+            </tr>`;
+          }).join('');
+        }
+      }
+
+      const recentOpsTbody = $('#perf-recent-ops-tbody');
+      if (recentOpsTbody) {
+        if (recent.length === 0) {
+          recentOpsTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--dim, var(--fg-muted));padding:32px;font-family:var(--font-display);">&#9679; Telemetry collector ready. Invocations from Chat or CTF challenges will appear here in real-time.</td></tr>';
+        } else {
+          recentOpsTbody.innerHTML = recent.map(q => {
+            const ts = (q.timestamp || '').slice(0, 19).replace('T', ' ');
+            const statusBadge = q.verified ? '<span class="badge badge-success">&#10003; Verified</span>' :
+              (q.success ? '<span class="badge badge-success">Success</span>' : '<span class="badge badge-failed">Error</span>');
+            const lat = q.latency_ms || 0;
+            const latColor = lat < 300 ? 'var(--success)' : (lat < 1000 ? 'var(--warning)' : 'var(--critical)');
+            return `<tr>
+              <td style="color:var(--dim, var(--fg-muted));font-family:var(--font-display);font-size:var(--text-xs, 11px);">${escapeHtml(ts)}</td>
+              <td><span class="chip active" style="font-size:0.7rem;padding:3px 9px;">${escapeHtml(q.mode || 'general')}</span></td>
+              <td><span style="font-family:var(--font-display);color:${latColor};font-weight:600;">${lat.toFixed(1)} ms</span></td>
+              <td>${(q.tokens_used || 0).toLocaleString()}</td>
+              <td>${statusBadge}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
+    } catch (_) {}
   };
 
   window.toggleSidebar = function() {
     $('.shell')?.classList.toggle('sidebar-collapsed');
   };
 
+  // Intercept navigation link clicks to prevent page reloads
+  document.addEventListener('click', (e) => {
+    const navLink = e.target.closest('a.nav-item');
+    if (navLink) {
+      const sec = navLink.getAttribute('data-section');
+      if (sec) {
+        e.preventDefault();
+        window.switchSection(sec, true);
+      }
+    }
+  });
+
   window.addEventListener('hashchange', () => {
     const hash = location.hash.replace('#', '') || 'overview';
-    switchSection(hash);
+    switchSection(hash, true);
   });
 
   window.addEventListener('popstate', (e) => {
-    if (e.state && e.state.section) switchSection(e.state.section);
+    const targetSec = (e.state && e.state.section) || ROUTE_PATH_MAP[window.location.pathname] || 'overview';
+    switchSection(targetSec, false);
   });
 
   // --- GLOBAL TARGET SELECTION ---
@@ -2309,23 +3800,31 @@ UNIFIED_SCRIPT = """
   function renderCopilotMessages() {
     const container = $('#copilot-drawer-messages');
     if (!container) return;
+    if (!state.copilotMessages.length) {
+      container.innerHTML = `<div class="copilot-msg copilot-msg-assistant"><div class="copilot-msg-head"><span style="font-weight:700;color:var(--accent-strong);">AI COPILOT</span><span>READY</span></div><div class="turn-content">Ask a security question, request a scoped scan plan, or click <strong>Recon</strong> / <strong>Audit</strong> above.</div></div>`;
+      return;
+    }
     container.innerHTML = state.copilotMessages.map(msg => `
-      <div style="background: ${msg.role === 'user' ? '#182335' : 'rgba(10,14,23,0.85)'};
-                  border: 1px solid ${msg.role === 'user' ? 'rgba(79,140,255,0.3)' : 'var(--border)'};
-                  padding: 12px 14px; border-radius: 8px; font-size: 12.5px;">
-        <div style="font-size: 10px; color: var(--fg-muted); font-family: var(--font-mono); margin-bottom: 6px; display: flex; justify-content: space-between; align-items:center;">
+      <div class="copilot-msg ${msg.role === 'user' ? 'copilot-msg-user' : 'copilot-msg-assistant'}">
+        <div class="copilot-msg-head">
           <div>
-            <span style="font-weight: 700; color: ${msg.role === 'user' ? 'var(--accent-blue)' : 'var(--accent-cyber)'}">${msg.role === 'user' ? 'OPERATOR' : 'AI COPILOT'}</span>
+            <span style="font-weight:700; color:${msg.role === 'user' ? 'var(--info-strong)' : 'var(--accent-strong)'};">${msg.role === 'user' ? 'OPERATOR' : 'AI COPILOT'}</span>
             ${msg.capability ? `<span class="badge badge-info" style="margin-left:6px; font-size:9px;">[${escapeHtml(msg.capability)}]</span>` : ''}
-            ${msg.target ? `<span class="badge badge-warning" style="margin-left:6px; font-size:9px; background:rgba(249,115,22,0.15); color:var(--accent);">🎯 ${escapeHtml(msg.target)}</span>` : ''}
+            ${msg.target ? `<span class="badge badge-warning" style="margin-left:6px; font-size:9px;">🎯 ${escapeHtml(msg.target)}</span>` : ''}
           </div>
           <span>${msg.time || ''}</span>
         </div>
-        <div style="color: var(--fg); white-space: pre-wrap;">${escapeHtml(msg.text)}</div>
+        <div class="turn-content">${msg.role === 'user' ? escapeHtml(msg.text) : renderMarkdown(msg.text)}</div>
       </div>
     `).join('');
     container.scrollTop = container.scrollHeight;
   }
+
+  window.quickCopilotPrompt = function(text) {
+    const ta = $('#copilot-drawer-input');
+    if (ta) ta.value = text;
+    window.sendCopilotMessage();
+  };
 
   window.sendCopilotMessage = async function(e) {
     if (e) e.preventDefault();
@@ -2426,7 +3925,7 @@ UNIFIED_SCRIPT = """
           code = { language: fence[1] || 'text', lines: [] };
         } else {
           const rawCode = code.lines.join('\\n');
-          blocks.push(`<div class="code-block"><div class="code-header"><span>${escapeHtml(code.language)}</span><button type="button" class="copy-code" data-click="copyCode(this)">Copy</button></div><pre style="margin:0;padding:12px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;background:#05080f;color:#e2e8f0;"><code>${escapeHtml(rawCode)}</code></pre></div>`);
+          blocks.push(`<div class="code-block"><div class="code-header"><span>${escapeHtml(code.language)}</span><span class="code-header-actions"><button type="button" class="copy-code run-term-code" data-click="runCodeInTerminal(this)">▶ Terminal</button><button type="button" class="copy-code" data-click="copyCode(this)">Copy</button></span></div><pre style="margin:0;padding:12px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;background:#05080f;color:#e2e8f0;"><code>${escapeHtml(rawCode)}</code></pre></div>`);
           code = null;
         }
         continue;
@@ -2481,7 +3980,7 @@ UNIFIED_SCRIPT = """
       paragraph.push(line);
     }
     if (code !== null) {
-      blocks.push(`<div class="code-block"><div class="code-header"><span>${escapeHtml(code.language)}</span><button type="button" class="copy-code" data-click="copyCode(this)">Copy</button></div><pre style="margin:0;padding:12px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;background:#05080f;color:#e2e8f0;"><code>${escapeHtml(code.lines.join('\\n'))}</code></pre></div>`);
+      blocks.push(`<div class="code-block"><div class="code-header"><span>${escapeHtml(code.language)}</span><span class="code-header-actions"><button type="button" class="copy-code run-term-code" data-click="runCodeInTerminal(this)">▶ Terminal</button><button type="button" class="copy-code" data-click="copyCode(this)">Copy</button></span></div><pre style="margin:0;padding:12px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;background:#05080f;color:#e2e8f0;"><code>${escapeHtml(code.lines.join('\\n'))}</code></pre></div>`);
     }
     flushParagraph();
     flushList();
@@ -2677,18 +4176,10 @@ UNIFIED_SCRIPT = """
 
     if (!messages || messages.length === 0) {
       stream.innerHTML = `
-        <div class="turn-assistant">
-          <div class="turn-meta">
-            <span class="turn-author">REDLOOP AI COPILOT</span>
-            <span class="badge badge-info" style="font-size:9.5px; padding:1px 6px;">[GENERAL_CHAT]</span>
-            <span>·</span>
-            <span>Online</span>
-          </div>
-          <div style="line-height:1.6;">
-            Welcome to REDLOOP Unified Security Copilot. Operational commands and AI assistance scoped to target <strong>${escapeHtml(state.target)}</strong>.<br>
-            Methodology: <code>Input → Intent → Decision → Action → Evidence → Result → Confidence → Persistence → UI → Report</code>.<br>
-            Enter a prompt, OSINT target, terminal command, or security goal below.
-          </div>
+        <div class="chat-welcome-hero">
+          <div class="chat-welcome-badge">RL</div>
+          <h2>What would you like to work through?</h2>
+          <p class="chat-welcome-sub">Scoped to <strong>${escapeHtml(state.target)}</strong> · Local AI Security Copilot</p>
         </div>
       `;
       return;
@@ -2804,6 +4295,37 @@ UNIFIED_SCRIPT = """
     }
   };
 
+  // --- ARTEXT / PENTESTGPT CYBER MODE & TERMINAL BRIDGE ---
+  window._chatCyberMode = 'artex';
+
+  window.setChatCyberMode = function(mode) {
+    window._chatCyberMode = mode || 'artex';
+    document.querySelectorAll('.chat-mode-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-chat-mode') === window._chatCyberMode);
+    });
+    const labels = {
+      artex: 'Artex Autonomous mode active (structured reasoning + tool orchestration)',
+      pentestgpt: 'PentestGPT mode active (Recon → Enumeration → Audit → Remediation)',
+      soc: 'SOC & Threat Hunting mode active (IOC triage + MITRE ATT&CK)',
+      webaudit: 'Web & API Audit mode active (OWASP Top 10 + headers/TLS)',
+      blueteam: 'Blue Team mode active (hardening & remediation)'
+    };
+    if (typeof showToast === 'function') showToast(labels[window._chatCyberMode] || 'Mode updated');
+  };
+
+  window.runCodeInTerminal = async function(btn) {
+    const block = btn && btn.closest('.code-block');
+    const codeEl = block && block.querySelector('code');
+    const raw = (codeEl ? codeEl.textContent : '').trim();
+    if (!raw) return;
+    const firstCmd = raw.split(/\\r?\\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'))[0] || raw;
+    if (typeof switchSection === 'function') switchSection('terminal');
+    await new Promise(r => setTimeout(r, 250));
+    if (typeof window.runTerminal === 'function') {
+      window.runTerminal(firstCmd);
+    }
+  };
+
   // --- STREAMING CHAT & CANCELLATION ---
   window.insertChatPill = function(actionType) {
     const input = $('#chat-input-field');
@@ -2823,11 +4345,102 @@ UNIFIED_SCRIPT = """
     input.focus();
   };
 
+  window._chatVoiceRec = null;
+  window.toggleChatVoiceInput = function() {
+    const btn = $('#chat-voice-btn');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      if (typeof showToast === 'function') showToast('Voice input is not supported in this browser', true);
+      return;
+    }
+    if (window._chatVoiceRec) {
+      try { window._chatVoiceRec.stop(); } catch (_) {}
+      window._chatVoiceRec = null;
+      if (btn) btn.classList.remove('voice-active');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.onstart = () => { if (btn) btn.classList.add('voice-active'); };
+    rec.onend = () => { window._chatVoiceRec = null; if (btn) btn.classList.remove('voice-active'); };
+    rec.onerror = () => { window._chatVoiceRec = null; if (btn) btn.classList.remove('voice-active'); };
+    rec.onresult = (evt) => {
+      const text = evt.results?.[0]?.[0]?.transcript || '';
+      const inp = $('#chat-input-field');
+      if (inp && text) {
+        inp.value = (inp.value ? inp.value + ' ' : '') + text;
+        inp.focus();
+      }
+    };
+    window._chatVoiceRec = rec;
+    rec.start();
+  };
+
+  window.copyAssistantTurn = function(btn) {
+    const turn = btn && btn.closest('.turn-assistant');
+    const content = turn && turn.querySelector('.turn-content');
+    if (content && navigator.clipboard) {
+      navigator.clipboard.writeText(content.innerText || content.textContent || '');
+      if (typeof showToast === 'function') showToast('Response copied to clipboard');
+    }
+  };
+
+  window.exportChatMarkdown = function() {
+    const stream = $('#chat-messages-stream');
+    const title = ($('#active-chat-title')?.textContent || 'redloop-copilot').trim();
+    const turns = stream ? Array.from(stream.querySelectorAll('.turn-user, .turn-assistant')) : [];
+    const lines = ['# ' + title, '', '_Exported from REDLOOP AI Security Copilot_', ''];
+    turns.forEach(t => {
+      const role = t.classList.contains('turn-user') ? '## Operator' : '## REDLOOP AI Copilot';
+      const body = (t.querySelector('.turn-content')?.innerText || '').trim();
+      if (body) lines.push(role, '', body, '');
+    });
+    const blob = new Blob([lines.join('\\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    if (typeof showToast === 'function') showToast('Conversation exported (.md)');
+  };
+
   window.sendChatMessage = async function(overridePrompt) {
     const input = $('#chat-input-field');
-    const msg = (overridePrompt || input?.value || '').trim();
+    let msg = (overridePrompt || input?.value || '').trim();
     if (!msg && state.attachedFiles.length === 0) return;
-    if (input) input.value = '';
+    if (!msg && state.attachedFiles.length > 0) {
+      msg = 'Analyze the attached file(s) and summarize key security observations.';
+    }
+    if (input) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+
+    // Expand slash commands (/recon, /audit, /nmap, /osint, /report, /clear)
+    const lower = msg.toLowerCase();
+    if (lower === '/clear') {
+      const st = $('#chat-messages-stream');
+      if (st) st.innerHTML = '';
+      return;
+    } else if (lower.startsWith('/recon')) {
+      const tgt = msg.slice(6).trim() || state.target || '127.0.0.1';
+      msg = `Build a structured PentestGPT reconnaissance and enumeration plan for authorized target ${tgt} with safe diagnostic commands.`;
+    } else if (lower.startsWith('/audit')) {
+      const tgt = msg.slice(6).trim() || state.target || '127.0.0.1:8765';
+      msg = `Run an OWASP Top 10, TLS, and HTTP security headers audit checklist for authorized target ${tgt}.`;
+    } else if (lower.startsWith('/nmap')) {
+      const tgt = msg.slice(5).trim() || '127.0.0.1';
+      msg = `Scan authorized target ${tgt} with Nmap and explain open services and hardening steps.`;
+    } else if (lower.startsWith('/osint')) {
+      const ind = msg.slice(6).trim() || '8.8.8.8';
+      msg = `Investigate OSINT indicator ${ind} and summarize threat intelligence findings.`;
+    } else if (lower.startsWith('/report')) {
+      msg = 'Generate an executive security summary and remediation roadmap from the current engagement findings.';
+    }
 
     const stream = $('#chat-messages-stream');
     const convId = state.conversationId || 'workbench-copilot';
@@ -2838,31 +4451,40 @@ UNIFIED_SCRIPT = """
     if (stopBtn) stopBtn.style.display = 'inline-flex';
     state.isStreaming = true;
 
-    // Append user turn
+    // Append user turn (including attached file pills)
+    const attachedNames = state.attachedFiles.map(f => f.name);
+    const attachmentContext = _buildAttachmentContext();
     const userDiv = document.createElement('div');
     userDiv.className = 'turn-user';
+    const filePillsHtml = attachedNames.length
+      ? `<div class="user-turn-files">${attachedNames.map(n => `<span class="user-turn-file-pill">📎 ${escapeHtml(n)}</span>`).join('')}</div>`
+      : '';
     userDiv.innerHTML = `
       <div class="turn-meta">
         <span class="turn-author">OPERATOR</span>
         <span>·</span>
         <span>${new Date().toLocaleTimeString()}</span>
       </div>
-      <div class="turn-content" style="white-space:pre-wrap;line-height:1.6;">${escapeHtml(msg)}</div>
+      <div class="turn-content" style="white-space:pre-wrap;">${escapeHtml(msg)}</div>
+      ${filePillsHtml}
     `;
     if (stream) {
       stream.appendChild(userDiv);
       stream.scrollTop = stream.scrollHeight;
     }
 
-    // Append streaming assistant turn
+    // Append streaming assistant turn with live Thinking elapsed timer
+    const startTs = performance.now();
     const asstDiv = document.createElement('div');
     asstDiv.className = 'turn-assistant';
     const contentDiv = document.createElement('div');
     contentDiv.className = 'turn-content';
+    contentDiv.innerHTML = `<div class="copilot-thinking"><span class="copilot-thinking-dot"></span><span class="copilot-timer">Thinking · 0.0s</span></div>`;
+    const activeModeLabel = (window._chatCyberMode || 'artex').toUpperCase();
     asstDiv.innerHTML = `
       <div class="turn-meta">
         <span class="turn-author">REDLOOP AI COPILOT</span>
-        <span class="badge badge-info turn-cap-badge" style="font-size:9.5px; padding:1px 6px;">[STREAMING]</span>
+        <span class="badge badge-info turn-cap-badge" style="font-size:9.5px; padding:1px 6px;">[${escapeHtml(activeModeLabel)}]</span>
         <span>·</span>
         <span class="turn-time">${new Date().toLocaleTimeString()}</span>
       </div>
@@ -2873,20 +4495,37 @@ UNIFIED_SCRIPT = """
       stream.scrollTop = stream.scrollHeight;
     }
 
+    const timerHandle = setInterval(() => {
+      const tEl = contentDiv.querySelector('.copilot-timer');
+      if (tEl) tEl.textContent = 'Thinking · ' + ((performance.now() - startTs) / 1000).toFixed(1) + 's';
+    }, 100);
+
     state.abortController = new AbortController();
     let fullText = '';
+    let rafPending = false;
+    const scheduleRender = () => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        contentDiv.innerHTML = renderMarkdown(fullText);
+        if (stream) stream.scrollTop = stream.scrollHeight;
+      });
+    };
 
     try {
       const payload = {
         message: msg,
         conversation_id: convId,
         model: $('#chat-model-select')?.value || 'auto',
-        effort: 'auto',
+        effort: $('#chat-effort-select')?.value || 'auto',
         context: {
           current_ui_target: state.target,
-          active_investigation_id: state.activeInvestigationId || null
+          active_investigation_id: state.activeInvestigationId || null,
+          cyber_mode: window._chatCyberMode || 'artex'
         },
-        attachments: state.attachedFiles.map(f => f.name)
+        attachments: attachedNames,
+        attachment_context: attachmentContext
       };
 
       const res = await fetch('/api/chat/stream', {
@@ -2916,21 +4555,24 @@ UNIFIED_SCRIPT = """
           try {
             const data = JSON.parse(line.slice(6));
             if (data.cancelled) {
+              clearInterval(timerHandle);
               contentDiv.innerHTML = renderMarkdown(fullText + '\\n\\n*(Generation stopped by operator)*');
               break;
             }
             if (data.chunk) {
+              clearInterval(timerHandle);
               fullText += data.chunk;
-              contentDiv.innerHTML = renderMarkdown(fullText);
-              if (stream) stream.scrollTop = stream.scrollHeight;
+              scheduleRender();
             }
             if (data.done) {
+              clearInterval(timerHandle);
               const cap = data.capability || 'GENERAL_CHAT';
               const badge = asstDiv.querySelector('.turn-cap-badge');
               if (badge) badge.textContent = `[${cap}]`;
               contentDiv.innerHTML = renderMarkdown(data.response || fullText);
 
-              const latStr = (data.latency_ms !== null && data.latency_ms !== undefined && data.latency_ms > 0) ? `${Math.round(data.latency_ms)} ms` : 'NOT_MEASURED';
+              const elapsedMs = Math.round(data.latency_ms || (performance.now() - startTs));
+              const latStr = elapsedMs > 0 ? `${elapsedMs} ms` : 'NOT_MEASURED';
               const tokStr = (data.token_count !== null && data.token_count !== undefined && data.token_count !== '') ? data.token_count : 'NOT_AVAILABLE';
               const provStr = data.provider || 'OFFLINE_DETERMINISTIC';
               const modStr = data.model || 'deterministic_local_engine';
@@ -2952,17 +4594,23 @@ UNIFIED_SCRIPT = """
 
               const actDiv = document.createElement('div');
               actDiv.className = 'turn-actions';
-              actDiv.innerHTML = `<button class="btn-turn-action" data-click="regenerateResponse()">🔄 Regenerate</button>`;
+              actDiv.innerHTML = `
+                <button class="btn-turn-action" data-click="copyAssistantTurn(this)">📋 Copy</button>
+                <button class="btn-turn-action" data-click="regenerateResponse()">🔄 Regenerate</button>
+              `;
               asstDiv.appendChild(actDiv);
+              if (stream) stream.scrollTop = stream.scrollHeight;
             }
           } catch (_) {}
         }
       }
     } catch (err) {
+      clearInterval(timerHandle);
       if (err.name !== 'AbortError') {
         contentDiv.innerHTML = `<div style="color:var(--critical);">⚠️ Communication error: ${escapeHtml(err.message)}</div>`;
       }
     } finally {
+      clearInterval(timerHandle);
       state.isStreaming = false;
       state.abortController = null;
       if (sendBtn) sendBtn.style.display = 'inline-flex';
@@ -3007,26 +4655,208 @@ UNIFIED_SCRIPT = """
     }
   };
 
-  window.handleFileAttachment = function(input) {
-    if (!input.files || input.files.length === 0) return;
-    for (const f of input.files) {
-      state.attachedFiles.push(f);
+  function _formatBytes(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function _isTextFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const textExts = new Set(['txt','md','log','json','yaml','yml','xml','csv','py','js','ts','tsx','jsx','html','css','sh','ps1','bat','sql','conf','ini','env','cfg','toml','nmap','http','headers']);
+    return (file.type && (file.type.startsWith('text/') || file.type.includes('json') || file.type.includes('xml') || file.type.includes('javascript'))) || textExts.has(ext);
+  }
+
+  async function _sha256Hex(arrayBuffer) {
+    if (!window.crypto || !window.crypto.subtle) return '';
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (_) { return ''; }
+  }
+
+  function _buildAttachmentContext() {
+    if (!state.attachedFiles.length) return '';
+    const parts = [];
+    for (const item of state.attachedFiles) {
+      if (item.textContent) {
+        parts.push(`--- FILE: ${item.name} (${_formatBytes(item.size)}) ---\\n${item.textContent}`);
+      } else if (item.isImage) {
+        parts.push(`--- IMAGE ATTACHMENT: ${item.name} (${item.type || 'image'}, ${_formatBytes(item.size)}) ---`);
+      } else {
+        parts.push(`--- BINARY ARTIFACT: ${item.name} (${_formatBytes(item.size)}${item.sha256 ? ', SHA-256: ' + item.sha256 : ''}) ---`);
+      }
     }
+    return parts.join('\\n\\n').slice(0, 60000);
+  }
+
+  window.toggleAttachMenu = function(event) {
+    if (event) event.stopPropagation();
+    const pop = $('#chat-attach-popover');
+    if (!pop) return;
+    pop.style.display = (pop.style.display === 'none' || !pop.style.display) ? 'flex' : 'none';
+  };
+
+  window.triggerFilePicker = function(kind) {
+    const pop = $('#chat-attach-popover');
+    if (pop) pop.style.display = 'none';
+    const el = kind === 'folder' ? $('#chat-folder-input') : $('#chat-file-input');
+    if (el) { el.value = ''; el.click(); }
+  };
+
+  window.attachFromClipboard = async function() {
+    const pop = $('#chat-attach-popover');
+    if (pop) pop.style.display = 'none';
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      if (typeof showToast === 'function') showToast('Use Ctrl+V to paste text or images', true);
+      return;
+    }
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt || !txt.trim()) {
+        if (typeof showToast === 'function') showToast('Clipboard is empty');
+        return;
+      }
+      state.attachedFiles.push({
+        name: 'clipboard-' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + '.txt',
+        size: txt.length,
+        type: 'text/plain',
+        isImage: false,
+        textContent: txt.slice(0, 20000),
+        thumbUrl: null,
+        sha256: ''
+      });
+      renderAttachmentChips();
+      if (typeof showToast === 'function') showToast('Attached clipboard snippet');
+    } catch (_) {
+      if (typeof showToast === 'function') showToast('Press Ctrl+V in the message box to paste', true);
+    }
+  };
+
+  async function _ingestFileList(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    const MAX_TOTAL = 30 * 1024 * 1024;
+    let totalSize = state.attachedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+
+    for (const f of Array.from(fileList)) {
+      if (totalSize + f.size > MAX_TOTAL) {
+        if (typeof showToast === 'function') showToast('30 MB total attachment limit reached', true);
+        break;
+      }
+      totalSize += f.size;
+      const isImage = Boolean(f.type && f.type.startsWith('image/'));
+      const entry = {
+        name: f.webkitRelativePath || f.name,
+        size: f.size,
+        type: f.type || '',
+        isImage,
+        thumbUrl: null,
+        textContent: '',
+        sha256: ''
+      };
+      if (isImage && f.size <= 5 * 1024 * 1024) {
+        try {
+          entry.thumbUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(f);
+          });
+        } catch (_) {}
+      }
+      if (_isTextFile(f) && f.size <= 512 * 1024) {
+        try { entry.textContent = (await f.text()).slice(0, 24000); } catch (_) {}
+      } else if (!isImage && f.size <= 10 * 1024 * 1024) {
+        try { entry.sha256 = await _sha256Hex(await f.arrayBuffer()); } catch (_) {}
+      }
+      state.attachedFiles.push(entry);
+    }
+    renderAttachmentChips();
+  }
+
+  window.handleFileAttachment = function(input) {
+    if (!input || !input.files || input.files.length === 0) return;
+    _ingestFileList(input.files);
+  };
+
+  window.clearAllAttachments = function() {
+    state.attachedFiles.forEach(f => { if (f.thumbUrl) URL.revokeObjectURL(f.thumbUrl); });
+    state.attachedFiles = [];
     renderAttachmentChips();
   };
 
   function renderAttachmentChips() {
     const container = $('#chat-attached-chips');
     if (!container) return;
-    container.innerHTML = state.attachedFiles.map((f, i) => `
-      <span class="attached-chip">📎 ${escapeHtml(f.name)} <span class="attached-chip-remove" data-click="removeAttachment(${i})">✕</span></span>
-    `).join('');
+    if (!state.attachedFiles.length) {
+      container.innerHTML = '';
+      return;
+    }
+    const totalBytes = state.attachedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+    const cardsHtml = state.attachedFiles.map((f, i) => {
+      const preview = f.thumbUrl
+        ? `<img src="${f.thumbUrl}" class="attached-thumb" alt="${escapeHtml(f.name)}">`
+        : `<span class="attached-icon">${f.textContent ? '📄' : '📦'}</span>`;
+      const metaTag = f.textContent ? 'text' : (f.sha256 ? 'sha256' : (f.isImage ? 'img' : 'bin'));
+      return `
+        <div class="attached-file-card" title="${escapeHtml(f.name)}${f.sha256 ? ' · SHA-256: ' + f.sha256 : ''}">
+          ${preview}
+          <div class="attached-meta">
+            <span class="attached-name">${escapeHtml(f.name)}</span>
+            <span class="attached-size">${_formatBytes(f.size)} · ${metaTag}</span>
+          </div>
+          <button type="button" class="attached-remove" data-click="removeAttachment(${i})" title="Remove">✕</button>
+        </div>
+      `;
+    }).join('');
+    const summaryHtml = state.attachedFiles.length > 1
+      ? `<div class="attached-summary"><span>${state.attachedFiles.length} files · ${_formatBytes(totalBytes)}</span><button type="button" class="attached-clear-btn" data-click="clearAllAttachments()">Clear</button></div>`
+      : '';
+    container.innerHTML = cardsHtml + summaryHtml;
   }
 
   window.removeAttachment = function(index) {
-    state.attachedFiles.splice(index, 1);
+    const removed = state.attachedFiles.splice(index, 1)[0];
+    if (removed && removed.thumbUrl) URL.revokeObjectURL(removed.thumbUrl);
     renderAttachmentChips();
   };
+
+  // Drag-and-drop, clipboard paste, and outside-click close for attachments
+  document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('click', function(e) {
+      const pop = $('#chat-attach-popover');
+      if (pop && pop.style.display !== 'none' && !e.target.closest('.attach-menu-wrap')) {
+        pop.style.display = 'none';
+      }
+    });
+    const pane = $('#chat-main-pane');
+    const overlay = $('#chat-drop-overlay');
+    if (pane && overlay) {
+      let dragDepth = 0;
+      pane.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; overlay.style.display = 'flex'; });
+      pane.addEventListener('dragover', (e) => { e.preventDefault(); });
+      pane.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) overlay.style.display = 'none'; });
+      pane.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        overlay.style.display = 'none';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          _ingestFileList(e.dataTransfer.files);
+        }
+      });
+    }
+    const ta = $('#chat-input-field');
+    if (ta) {
+      ta.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.files;
+        if (items && items.length > 0) {
+          e.preventDefault();
+          _ingestFileList(items);
+        }
+      });
+    }
+  });
 
   window.copyCode = function(btn) {
     const pre = btn.closest('.code-block')?.querySelector('pre code');
@@ -3042,50 +4872,475 @@ UNIFIED_SCRIPT = """
     }
   };
 
-  // --- PHASE 3 UNIFIED TERMINAL ENGINE ---
-  window._termHistory = [];
-  window._termHistoryIndex = -1;
+  // --- KALI-STYLE REAL INTERACTIVE TERMINAL ENGINE v5 ---
+  window._termMode = 'pty';
+  window._termFontSize = 13;
   window._termActiveTaskId = null;
+  window._termPtyTabs = {};
+  window._termActivePtyId = null;
+  window._termPtyCounter = 0;
+  window._termCwd = '~';
+  window._termInitPromise = null;
+
+  try {
+    window._termHistory = JSON.parse(localStorage.getItem('redloop_term_history') || '[]');
+    if (!Array.isArray(window._termHistory)) window._termHistory = [];
+  } catch (_) {
+    window._termHistory = [];
+  }
+  window._termHistoryIndex = -1;
+
+  const _TERM_AUTOCOMPLETE_CMDS = [
+    'ls', 'cd ', 'pwd', 'whoami', 'hostname', 'cat ', 'echo ', 'dir',
+    'ipconfig', 'netstat -an', 'nmap -sT 127.0.0.1', 'nmap -sV 127.0.0.1',
+    'curl -sI http://127.0.0.1', 'ping -n 2 127.0.0.1', 'nslookup localhost',
+    'ps', 'clear', 'help'
+  ];
+
+  function _termEscapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _termFormatCwd(rawPath) {
+    if (!rawPath) return '~';
+    let p = String(rawPath).trim().replace(/\\\\/g, '/');
+    const homeMatch = p.match(/^[A-Za-z]:\\/Users\\/[^\\/]+(\\/.*)?$/i);
+    if (homeMatch) {
+      p = '~' + (homeMatch[1] || '');
+    }
+    if (p.length > 42) {
+      const segs = p.split('/').filter(Boolean);
+      if (segs.length > 2) p = '~/' + segs.slice(-2).join('/');
+    }
+    return p || '~';
+  }
+
+  function _termUpdateCwdUI(rawPath) {
+    const shortPath = _termFormatCwd(rawPath);
+    window._termCwd = shortPath;
+    if (window._termActivePtyId && window._termPtyTabs[window._termActivePtyId]) {
+      window._termPtyTabs[window._termActivePtyId].cwd = shortPath;
+    }
+    const cwdEl = document.getElementById('rl-kali-cwd');
+    const titleEl = document.getElementById('rl-kali-title');
+    if (cwdEl) cwdEl.textContent = shortPath;
+    if (titleEl) titleEl.textContent = 'kali@redloop: ' + shortPath;
+  }
+
+  function _termKaliPromptHtml(cwdText, cmdText, scopedEnv) {
+    const label = scopedEnv ? ('scoped㉿' + _termEscapeHtml(scopedEnv)) : 'kali㉿redloop';
+    const pathStr = _termEscapeHtml(cwdText || window._termCwd || '~');
+    return (
+      '<div class="rl-kali-line1">' +
+      '<span class="rl-k-blue">┌──(</span><span class="rl-k-user">' + label + '</span>' +
+      '<span class="rl-k-blue">)-[</span><span class="rl-k-path">' + pathStr + '</span><span class="rl-k-blue">]</span>' +
+      '</div>' +
+      '<div class="rl-term-cmd-line">' +
+      '<span class="rl-k-blue rl-k-arrow">└─$</span>' +
+      '<span class="rl-term-cmd-text">' + _termEscapeHtml(cmdText) + '</span>' +
+      '</div>'
+    );
+  }
+
+  function _termRenderAnsi(raw) {
+    const cleaned = String(raw || '')
+      .replace(/\\x1b\\][^\\x07\\x1b]*(?:\\x07|\\x1b\\\\)/g, '')
+      .replace(/\\x1b\\[[0-9;?]*[A-HJKSTfsuhl]/g, '')
+      .replace(/\\r\\n/g, '\\n')
+      .replace(/\\r/g, '');
+    const colorMap = {
+      30: '#64748b', 31: '#f87171', 32: '#4ade80', 33: '#fbbf24',
+      34: '#60a5fa', 35: '#c084fc', 36: '#38bdf8', 37: '#f1f5f9',
+      90: '#94a3b8', 91: '#fca5a5', 92: '#86efac', 93: '#fde047',
+      94: '#93c5fd', 95: '#d8b4fe', 96: '#7dd3fc', 97: '#ffffff'
+    };
+    const parts = cleaned.split(/(\\x1b\\[[0-9;]*m)/g);
+    let openSpan = false;
+    let html = '';
+    for (const part of parts) {
+      const m = part.match(/^\\x1b\\[([0-9;]*)m$/);
+      if (m) {
+        if (openSpan) { html += '</span>'; openSpan = false; }
+        const codes = (m[1] || '0').split(';').map(Number);
+        let style = '';
+        for (const c of codes) {
+          if (c === 1) style += 'font-weight:700;';
+          else if (colorMap[c]) style += 'color:' + colorMap[c] + ';';
+        }
+        if (style) { html += '<span style="' + style + '">'; openSpan = true; }
+      } else if (part) {
+        html += _termEscapeHtml(part);
+      }
+    }
+    if (openSpan) html += '</span>';
+    return html;
+  }
+
+  function _termScrollBottom() {
+    const scr = document.getElementById('rl-term-screen');
+    if (scr) scr.scrollTop = scr.scrollHeight;
+  }
+
+  function _termSaveHistory(cmd) {
+    if (!cmd || cmd.includes('API_KEY=') || cmd.includes('SECRET=') || cmd.includes('PASSWORD=')) return;
+    if (window._termHistory[window._termHistory.length - 1] !== cmd) {
+      window._termHistory.push(cmd);
+      if (window._termHistory.length > 100) window._termHistory.shift();
+      try { localStorage.setItem('redloop_term_history', JSON.stringify(window._termHistory)); } catch (_) {}
+    }
+    window._termHistoryIndex = -1;
+  }
+
+  window.focusTerminalInput = function(event) {
+    if (window.getSelection && window.getSelection().toString()) return;
+    if (event && event.target && (event.target.tagName === 'BUTTON' || event.target.tagName === 'INPUT')) return;
+    const inp = document.getElementById('terminal-input');
+    if (inp) inp.focus();
+  };
+
+  window.updateTerminalGhost = function() {
+    const inp = document.getElementById('terminal-input');
+    const ghost = document.getElementById('rl-term-ghost');
+    if (!inp || !ghost) return;
+    const val = inp.value;
+    if (!val) { ghost.textContent = ''; return; }
+    const pool = [...window._termHistory.slice().reverse(), ..._TERM_AUTOCOMPLETE_CMDS];
+    const match = pool.find(c => c.toLowerCase().startsWith(val.toLowerCase()) && c.length > val.length);
+    ghost.textContent = match ? (val + match.slice(val.length)) : '';
+  };
+
+  window.adjustTerminalFont = function(delta) {
+    window._termFontSize = Math.max(11, Math.min(18, (window._termFontSize || 13) + delta));
+    const scr = document.getElementById('rl-term-screen');
+    if (scr) scr.style.setProperty('--rl-term-font-size', window._termFontSize + 'px');
+  };
+
+  window.toggleTerminalSearch = function(forceState) {
+    const bar = document.getElementById('rl-term-searchbar');
+    const inp = document.getElementById('rl-term-search-input');
+    if (!bar) return;
+    const show = typeof forceState === 'boolean' ? forceState : (bar.style.display === 'none');
+    bar.style.display = show ? 'flex' : 'none';
+    if (show && inp) {
+      inp.focus();
+      inp.select();
+    } else if (!show) {
+      if (inp) inp.value = '';
+      window.filterTerminalOutput('');
+      const tinp = document.getElementById('terminal-input');
+      if (tinp) tinp.focus();
+    }
+  };
+
+  window.filterTerminalOutput = function(query) {
+    const out = document.getElementById('terminal-output');
+    const countEl = document.getElementById('rl-term-search-count');
+    if (!out) return;
+    const q = (query || '').trim().toLowerCase();
+    const blocks = out.querySelectorAll('.rl-term-block, .rl-term-pty-chunk');
+    let matches = 0;
+    blocks.forEach(b => {
+      if (!q) {
+        b.style.display = '';
+      } else {
+        const hit = (b.textContent || '').toLowerCase().includes(q);
+        b.style.display = hit ? '' : 'none';
+        if (hit) matches++;
+      }
+    });
+    if (countEl) countEl.textContent = q ? (matches + ' match' + (matches === 1 ? '' : 'es')) : '';
+  };
+
+  window.exportTerminalLog = function() {
+    const out = document.getElementById('terminal-output');
+    const text = (out ? out.innerText : '') || '';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'kali-redloop-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.log';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   window.handleTerminalKey = function(event) {
+    const inp = document.getElementById('terminal-input');
+    if (event.ctrlKey && event.key.toLowerCase() === 'l') {
+      event.preventDefault();
+      window.clearTerminalOutput();
+      return;
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      window.toggleTerminalSearch(true);
+      return;
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === 'c') {
+      if (window.getSelection && window.getSelection().toString()) return;
+      event.preventDefault();
+      if (window._termActiveTaskId || window._termMode === 'pty') {
+        window.cancelTerminal();
+      } else if (inp) {
+        inp.value = '';
+        window.updateTerminalGhost();
+      }
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const ghost = document.getElementById('rl-term-ghost');
+      if (inp && ghost && ghost.textContent) {
+        inp.value = ghost.textContent;
+        ghost.textContent = '';
+      }
+      return;
+    }
     if (event.key === 'Enter') {
+      event.preventDefault();
       window.runTerminal();
     } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
       if (window._termHistory.length === 0) return;
       if (window._termHistoryIndex === -1) window._termHistoryIndex = window._termHistory.length - 1;
       else if (window._termHistoryIndex > 0) window._termHistoryIndex--;
-      const inp = document.getElementById('terminal-input');
-      if (inp) inp.value = window._termHistory[window._termHistoryIndex] || '';
+      if (inp) {
+        inp.value = window._termHistory[window._termHistoryIndex] || '';
+        window.updateTerminalGhost();
+      }
     } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
       if (window._termHistoryIndex !== -1) {
         if (window._termHistoryIndex < window._termHistory.length - 1) {
           window._termHistoryIndex++;
-          const inp = document.getElementById('terminal-input');
           if (inp) inp.value = window._termHistory[window._termHistoryIndex] || '';
         } else {
           window._termHistoryIndex = -1;
-          const inp = document.getElementById('terminal-input');
           if (inp) inp.value = '';
         }
+        window.updateTerminalGhost();
       }
     }
   };
 
   window.clearTerminalOutput = function() {
     const out = document.getElementById('terminal-output');
-    if (out) out.textContent = 'REDLOOP Terminal Cleared. Ready for input.\\n';
-    const meta = document.getElementById('term-meta-indicator');
-    if (meta) meta.textContent = 'EXIT: -- | DURATION: --';
+    if (out) out.innerHTML = '';
+    if (window._termMode === 'pty' && window._termActivePtyId && window._termPtyTabs[window._termActivePtyId]) {
+      window._termPtyTabs[window._termActivePtyId].buffer = '';
+    }
+    const inp = document.getElementById('terminal-input');
+    if (inp) inp.focus();
   };
 
   window.copyTerminalOutput = function() {
     const out = document.getElementById('terminal-output');
     if (out && navigator.clipboard) {
-      navigator.clipboard.writeText(out.textContent || '');
+      navigator.clipboard.writeText(out.innerText || out.textContent || '');
+      if (typeof showToast === 'function') showToast('Terminal output copied');
+    }
+  };
+
+  window.ensureKaliPtyReady = async function() {
+    if (window._termActivePtyId && window._termPtyTabs[window._termActivePtyId]?.connected) {
+      return window._termPtyTabs[window._termActivePtyId];
+    }
+    if (!window._termInitPromise) {
+      window._termInitPromise = window.createPtyTab().finally(() => {
+        window._termInitPromise = null;
+      });
+    }
+    await window._termInitPromise;
+    return window._termPtyTabs[window._termActivePtyId] || null;
+  };
+
+  window.setTerminalMode = async function(mode, ptyId) {
+    window._termMode = mode;
+    const scopedBtn = document.getElementById('rl-tab-scoped');
+    const ptyBtn = document.getElementById('rl-tab-pty');
+    const userEl = document.getElementById('rl-kali-user');
+    const statusInd = document.getElementById('term-status-indicator');
+    const metaInd = document.getElementById('term-meta-indicator');
+    const envGroup = document.getElementById('rl-term-env-group');
+
+    document.querySelectorAll('.rl-term-tab').forEach(t => t.classList.remove('active'));
+
+    if (mode === 'scoped') {
+      if (scopedBtn) scopedBtn.classList.add('active');
+      if (envGroup) envGroup.style.display = 'inline-flex';
+      const env = (document.getElementById('terminal-env')?.value) || 'host';
+      if (userEl) userEl.textContent = 'scoped㉿' + env;
+      if (statusInd) statusInd.textContent = 'SCOPED';
+      if (metaInd) metaInd.textContent = 'allowlist';
+    } else {
+      if (envGroup) envGroup.style.display = 'none';
+      let targetId = ptyId || window._termActivePtyId;
+      if (!targetId || !window._termPtyTabs[targetId]) {
+        await window.ensureKaliPtyReady();
+        return;
+      }
+      window._termActivePtyId = targetId;
+      const tabBtn = document.querySelector('.rl-term-tab[data-pty-id="' + targetId + '"]') || ptyBtn;
+      if (tabBtn) tabBtn.classList.add('active');
+      const sess = window._termPtyTabs[targetId];
+      const out = document.getElementById('terminal-output');
+      if (out) out.innerHTML = sess.buffer || '';
+      if (userEl) userEl.textContent = 'kali㉿redloop';
+      _termUpdateCwdUI(sess.cwd || '~');
+      if (statusInd) statusInd.textContent = sess.connected ? 'LIVE' : 'CONNECTING';
+      if (metaInd) metaInd.textContent = sess.name;
+      _termScrollBottom();
+    }
+    const inp = document.getElementById('terminal-input');
+    if (inp) inp.focus();
+  };
+
+  window.createPtyTab = async function() {
+    const statusInd = document.getElementById('term-status-indicator');
+    if (statusInd) statusInd.textContent = 'CONNECTING';
+    try {
+      window._termPtyCounter++;
+      const tabName = 'kali-' + window._termPtyCounter;
+      const isWin = /Win/i.test(navigator.platform || navigator.userAgent || '');
+      const res = await fetch('/api/terminal/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: tabName,
+          shell: isWin ? 'powershell.exe' : null,
+          cols: 120,
+          rows: 32
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const sid = data.session.session_id;
+      const initCwd = _termFormatCwd(data.session.cwd || '~');
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(proto + '//' + location.host + '/api/terminal/ws/' + sid);
+      const tabObj = { id: sid, name: tabName, ws: ws, buffer: '', connected: false, cwd: initCwd, isWin: isWin };
+      window._termPtyTabs[sid] = tabObj;
+
+      const tabsEl = document.getElementById('rl-term-tabs');
+      const addBtn = document.getElementById('rl-tab-add-btn');
+      const ptyDefault = document.getElementById('rl-tab-pty');
+      if (ptyDefault && !ptyDefault.getAttribute('data-pty-id')) {
+        ptyDefault.setAttribute('data-pty-id', sid);
+        ptyDefault.setAttribute('data-click', "setTerminalMode('pty', '" + sid + "')");
+        ptyDefault.innerHTML = '<span class="rl-tab-dot"></span><span>' + tabName + '</span><span class="rl-tab-close" data-click="closePtyTab(event, \\'' + sid + '\\')">×</span>';
+      } else if (tabsEl && addBtn) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rl-term-tab';
+        btn.setAttribute('data-pty-id', sid);
+        btn.setAttribute('data-click', "setTerminalMode('pty', '" + sid + "')");
+        btn.innerHTML = '<span class="rl-tab-dot"></span><span>' + tabName + '</span><span class="rl-tab-close" data-click="closePtyTab(event, \\'' + sid + '\\')">×</span>';
+        tabsEl.insertBefore(btn, addBtn);
+      }
+
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 2500);
+        ws.onopen = function() {
+          clearTimeout(timer);
+          tabObj.connected = true;
+          if (window._termActivePtyId === sid && window._termMode === 'pty') {
+            const st = document.getElementById('term-status-indicator');
+            if (st) st.textContent = 'LIVE';
+          }
+          resolve();
+        };
+        ws.onerror = function() { clearTimeout(timer); resolve(); };
+      });
+
+      ws.onmessage = function(evt) {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === 'stdout' && msg.data) {
+            let chunk = String(msg.data);
+            // Extract and strip invisible CWD sync markers
+            const cwdRegex = /__RL_CWD__(.*?)__RL_END__\\r?\\n?/g;
+            let match;
+            while ((match = cwdRegex.exec(chunk)) !== null) {
+              if (match[1]) {
+                tabObj.cwd = _termFormatCwd(match[1]);
+                if (window._termActivePtyId === sid && window._termMode === 'pty') {
+                  _termUpdateCwdUI(match[1]);
+                }
+              }
+            }
+            chunk = chunk.replace(cwdRegex, '');
+            if (!chunk || !chunk.replace(/[\\r\\n]/g, '')) return;
+            const chunkHtml = '<div class="rl-term-pty-chunk rl-term-stdout">' + _termRenderAnsi(chunk.replace(/^\\r?\\n+/, '').replace(/\\r?\\n+$/, '')) + '</div>';
+            tabObj.buffer += chunkHtml;
+            if (window._termMode === 'pty' && window._termActivePtyId === sid) {
+              const out = document.getElementById('terminal-output');
+              if (out) {
+                out.insertAdjacentHTML('beforeend', chunkHtml);
+                _termScrollBottom();
+              }
+            }
+          }
+        } catch (_) {}
+      };
+      ws.onclose = function() {
+        tabObj.connected = false;
+        if (window._termActivePtyId === sid && window._termMode === 'pty') {
+          const st = document.getElementById('term-status-indicator');
+          if (st) st.textContent = 'CLOSED';
+        }
+      };
+
+      window._termActivePtyId = sid;
+      await window.setTerminalMode('pty', sid);
+    } catch (err) {
+      if (statusInd) statusInd.textContent = 'ERROR';
+      const out = document.getElementById('terminal-output');
+      if (out) out.insertAdjacentHTML('beforeend', '<div class="rl-term-stderr">Shell connection failed: ' + _termEscapeHtml(err.message) + '</div>');
+    }
+  };
+
+  window.closePtyTab = async function(event, sid) {
+    if (event) event.stopPropagation();
+    const tab = window._termPtyTabs[sid];
+    if (tab && tab.ws) { try { tab.ws.close(); } catch (_) {} }
+    delete window._termPtyTabs[sid];
+    try { await fetch('/api/terminal/sessions/' + sid, { method: 'DELETE' }); } catch (_) {}
+    const el = document.querySelector('.rl-term-tab[data-pty-id="' + sid + '"]');
+    if (el) {
+      if (el.id === 'rl-tab-pty') {
+        el.removeAttribute('data-pty-id');
+        el.setAttribute('data-click', "setTerminalMode('pty')");
+        el.innerHTML = '<span class="rl-tab-dot"></span><span>kali-1</span>';
+      } else {
+        el.remove();
+      }
+    }
+    const remaining = Object.keys(window._termPtyTabs);
+    if (remaining.length > 0) {
+      window.setTerminalMode('pty', remaining[remaining.length - 1]);
+    } else {
+      window._termActivePtyId = null;
+      window.clearTerminalOutput();
+      window.ensureKaliPtyReady();
     }
   };
 
   window.cancelTerminal = async function() {
+    if (window._termMode === 'pty' && window._termActivePtyId) {
+      const tab = window._termPtyTabs[window._termActivePtyId];
+      if (tab && tab.ws && tab.ws.readyState === 1) {
+        tab.ws.send(JSON.stringify({ type: 'signal', signal: 'SIGINT' }));
+      }
+      const inp = document.getElementById('terminal-input');
+      if (inp) inp.value = '';
+      return;
+    }
     if (!window._termActiveTaskId) return;
     try {
       await fetch('/api/terminal/cancel', {
@@ -3095,8 +5350,8 @@ UNIFIED_SCRIPT = """
       });
       const out = document.getElementById('terminal-output');
       if (out) {
-        out.textContent += '\\n[TERMINAL] Cancellation signal sent.\\n';
-        out.scrollTop = out.scrollHeight;
+        out.insertAdjacentHTML('beforeend', '<div class="rl-term-sys">^C</div>');
+        _termScrollBottom();
       }
     } catch (e) {
       console.warn('Failed to cancel terminal task:', e);
@@ -3106,9 +5361,9 @@ UNIFIED_SCRIPT = """
   window.updateTerminalEnv = async function() {
     const sel = document.getElementById('terminal-env');
     const badge = document.getElementById('terminal-env-badge');
-    const sym = document.getElementById('terminal-prompt-sym');
+    const userEl = document.getElementById('rl-kali-user');
     const env = sel ? sel.value : 'host';
-    if (sym) sym.textContent = '[' + env + '] $';
+    if (userEl && window._termMode === 'scoped') userEl.textContent = 'scoped㉿' + env;
 
     try {
       const res = await fetch('/api/terminal/environments');
@@ -3116,12 +5371,12 @@ UNIFIED_SCRIPT = """
       const envData = data[env] || {};
       const isAvail = envData.available === true;
       if (badge) {
-        badge.className = isAvail ? 'badge badge-success' : 'badge badge-warning';
+        badge.className = isAvail ? 'rl-term-badge rl-term-badge-ok' : 'rl-term-badge rl-term-badge-warn';
         badge.textContent = isAvail ? 'READY' : (envData.status || 'UNAVAILABLE');
       }
     } catch (e) {
       if (badge) {
-        badge.className = 'badge badge-warning';
+        badge.className = 'rl-term-badge rl-term-badge-warn';
         badge.textContent = env === 'kali' ? 'NOT INSTALLED' : 'READY';
       }
     }
@@ -3129,16 +5384,56 @@ UNIFIED_SCRIPT = """
 
   window.runTerminal = async function(cmdOverride) {
     const input = document.getElementById('terminal-input');
-    const cmd = (cmdOverride || input?.value || '').trim();
+    const ghost = document.getElementById('rl-term-ghost');
+    const cmd = (cmdOverride !== undefined ? cmdOverride : (input?.value || '')).trim();
     if (!cmd) return;
     if (input) input.value = '';
+    if (ghost) ghost.textContent = '';
 
-    // Record into history (sanitize keys)
-    if (!cmd.includes('API_KEY=') && !cmd.includes('SECRET=')) {
-      window._termHistory.push(cmd);
-      window._termHistoryIndex = -1;
+    if (cmd.toLowerCase() === 'clear' || cmd.toLowerCase() === 'cls') {
+      window.clearTerminalOutput();
+      return;
+    }
+    if (cmd.toLowerCase() === 'help') {
+      const out = document.getElementById('terminal-output');
+      const helpHtml =
+        '<div class="rl-term-block">' +
+        _termKaliPromptHtml(window._termCwd, 'help', window._termMode === 'scoped' ? (document.getElementById('terminal-env')?.value || 'host') : null) +
+        '<div class="rl-term-sys">Tab: autocomplete · ↑/↓: history · Ctrl+L / clear: clear screen · Ctrl+C: interrupt · Ctrl+F: search</div>' +
+        '</div>';
+      if (out) { out.insertAdjacentHTML('beforeend', helpHtml); _termScrollBottom(); }
+      if (window._termMode === 'pty' && window._termActivePtyId && window._termPtyTabs[window._termActivePtyId]) {
+        window._termPtyTabs[window._termActivePtyId].buffer += helpHtml;
+      }
+      if (input) input.focus();
+      return;
     }
 
+    _termSaveHistory(cmd);
+
+    // Default Kali Live Interactive Shell Mode
+    if (window._termMode === 'pty') {
+      const tab = await window.ensureKaliPtyReady();
+      const out = document.getElementById('terminal-output');
+      const promptHtml = '<div class="rl-term-block">' + _termKaliPromptHtml(tab ? tab.cwd : window._termCwd, cmd, null) + '</div>';
+      if (tab) tab.buffer += promptHtml;
+      if (out) {
+        out.insertAdjacentHTML('beforeend', promptHtml);
+        _termScrollBottom();
+      }
+      if (tab && tab.ws && tab.ws.readyState === 1) {
+        const payload = tab.isWin
+          ? (cmd + '; Write-Output ("__RL_CWD__" + (Get-Location).Path + "__RL_END__")\\r\\n')
+          : (cmd + '; printf "__RL_CWD__%s__RL_END__\\\\n" "$PWD"\\n');
+        tab.ws.send(JSON.stringify({ type: 'stdin', data: payload }));
+      } else if (out) {
+        out.insertAdjacentHTML('beforeend', '<div class="rl-term-stderr">Shell disconnected. Click + to open a new Kali session.</div>');
+      }
+      if (input) input.focus();
+      return;
+    }
+
+    // Scoped Allowlist Exec Mode
     const envSel = document.getElementById('terminal-env');
     const env = envSel ? envSel.value : 'host';
     const out = document.getElementById('terminal-output');
@@ -3152,16 +5447,14 @@ UNIFIED_SCRIPT = """
 
     if (btnExec) btnExec.style.display = 'none';
     if (btnCancel) btnCancel.style.display = 'inline-block';
-    if (statusInd) statusInd.textContent = 'STATUS: RUNNING [' + env.toUpperCase() + ']';
+    if (statusInd) statusInd.textContent = 'RUNNING';
 
-    const isNetwork = /^(?:nmap|ping|traceroute|curl|wget|dig|nslookup|whois|openssl|nikto|gobuster|feroxbuster|ffuf|sqlmap)\b/i.test(cmd);
+    const blockEl = document.createElement('div');
+    blockEl.className = 'rl-term-block';
+    blockEl.innerHTML = _termKaliPromptHtml(window._termCwd, cmd, env);
     if (out) {
-      let msg = '\\n[' + env + '] $ ' + cmd + '\\n';
-      if (isNetwork && (window.state && window.state.target)) {
-        msg += '[Network Target Scoped: ' + window.state.target + ']\\n';
-      }
-      out.textContent += msg;
-      out.scrollTop = out.scrollHeight;
+      out.appendChild(blockEl);
+      _termScrollBottom();
     }
 
     try {
@@ -3177,30 +5470,51 @@ UNIFIED_SCRIPT = """
         })
       });
       const data = await res.json();
-      if (out) {
-        const dur = data.duration_ms ? (data.duration_ms + 'ms') : '';
-        const exitInfo = (data.exit_code !== undefined && data.exit_code !== null) ? ('Exit Code: ' + data.exit_code) : '';
-        const header = '--- [' + (data.execution_environment || env) + '] ' + exitInfo + ' ' + (dur ? '(' + dur + ')' : '') + ' ---';
-        const body = (data.stdout ? data.stdout : '') + (data.stderr ? ((data.stdout ? '\\n[STDERR]:\\n' : '') + data.stderr) : '');
-        const resultText = body.trim() ? body : (data.error || data.reason || (data.success ? '[Command completed with no output]' : '[Execution failed]'));
-        out.textContent += header + '\\n' + resultText + '\\n\\n';
-        out.scrollTop = out.scrollHeight;
+      const exitCode = (data.exit_code !== undefined && data.exit_code !== null) ? data.exit_code : (data.success ? 0 : 1);
+      const dur = data.duration_ms ? (data.duration_ms + 'ms') : '';
+
+      if (data.stdout && data.stdout.trim()) {
+        blockEl.insertAdjacentHTML('beforeend', '<pre class="rl-term-stdout">' + _termRenderAnsi(data.stdout) + '</pre>');
+      }
+      if (data.stderr && data.stderr.trim()) {
+        blockEl.insertAdjacentHTML('beforeend', '<pre class="rl-term-stderr">' + _termRenderAnsi(data.stderr) + '</pre>');
+      }
+      if ((!data.stdout || !data.stdout.trim()) && (!data.stderr || !data.stderr.trim())) {
+        const fallback = data.error || data.reason || (data.success ? '' : 'Execution failed');
+        if (fallback) {
+          blockEl.insertAdjacentHTML('beforeend', '<div class="' + (data.success ? 'rl-term-sys' : 'rl-term-stderr') + '">' + _termEscapeHtml(fallback) + '</div>');
+        }
       }
       if (metaInd) {
-        metaInd.textContent = 'EXIT: ' + (data.exit_code ?? '0') + ' | DURATION: ' + (data.duration_ms ? (data.duration_ms + 'ms') : '--');
+        metaInd.textContent = 'EXIT ' + exitCode + (dur ? (' · ' + dur) : '');
       }
+      _termScrollBottom();
     } catch (err) {
-      if (out) {
-        out.textContent += '[Transport/Execution Error]: ' + err.message + '\\n\\n';
-        out.scrollTop = out.scrollHeight;
-      }
+      blockEl.insertAdjacentHTML('beforeend', '<div class="rl-term-stderr">' + _termEscapeHtml(err.message) + '</div>');
+      _termScrollBottom();
     } finally {
       window._termActiveTaskId = null;
       if (btnExec) btnExec.style.display = 'inline-block';
       if (btnCancel) btnCancel.style.display = 'none';
-      if (statusInd) statusInd.textContent = 'STATUS: IDLE';
+      if (statusInd) statusInd.textContent = 'SCOPED';
+      if (input) input.focus();
     }
   };
+
+  // Auto-initialize Kali Live Shell whenever terminal section becomes active
+  document.addEventListener('DOMContentLoaded', function() {
+    const sec = document.getElementById('section-terminal');
+    if (!sec) return;
+    const bootIfActive = () => {
+      if (sec.classList.contains('active')) {
+        if (window._termMode === 'pty') window.ensureKaliPtyReady();
+        const inp = document.getElementById('terminal-input');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+    };
+    bootIfActive();
+    new MutationObserver(bootIfActive).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  });
 
   // --- OSINT WORKSTATION ---
   window.switchOSINTTab = function(tabName) {
@@ -6125,8 +8439,20 @@ UNIFIED_SCRIPT = """
   }
 
   function bootUnifiedApp() {
-    const initialSection = location.hash.replace('#', '') || 'overview';
-    switchSection(initialSection);
+    const curPath = window.location.pathname;
+    const urlParams = new URLSearchParams(window.location.search);
+    const viewParam = urlParams.get('view');
+    let initialSection = 'system-health';
+    if (viewParam === 'performance') {
+      initialSection = 'system-health';
+    } else if (viewParam === 'overview') {
+      initialSection = 'overview';
+    } else if (ROUTE_PATH_MAP[curPath]) {
+      initialSection = ROUTE_PATH_MAP[curPath];
+    } else if (location.hash) {
+      initialSection = location.hash.replace('#', '');
+    }
+    switchSection(initialSection, false);
     checkScope('127.0.0.1');
     loadModels();
     loadConversations();

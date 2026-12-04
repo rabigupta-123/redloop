@@ -898,9 +898,59 @@ class ToolRegistryV2:
             )
 
         binary_name = probe[0]
-        # Resolve executable on host PATH
+        # Resolve executable on host PATH (plus well-known Windows tool paths)
         exe_path = shutil.which(binary_name)
+        if not exe_path and os.name == "nt":
+            extra_dirs = (
+                r"C:\Program Files\Git\usr\bin",
+                r"C:\Program Files\Git\mingw64\bin",
+                r"C:\Program Files\Wireshark",
+                r"C:\Program Files\Nmap",
+                r"C:\Program Files (x86)\Nmap",
+            )
+            for d in extra_dirs:
+                cand = os.path.join(d, binary_name if binary_name.lower().endswith(".exe") else f"{binary_name}.exe")
+                if os.path.isfile(cand):
+                    exe_path = cand
+                    break
         env_type = "host"
+
+        # Python-backed defensive security libraries (real installed modules)
+        if not exe_path and tool_id in ("sslyze", "yara", "whois"):
+            import importlib.metadata
+            import importlib.util
+
+            mod_map = {
+                "sslyze": ("sslyze", "sslyze"),
+                "yara": ("yara", "yara-python"),
+                "whois": ("whois", "python-whois"),
+            }
+            mod_name, dist_name = mod_map[tool_id]
+            if importlib.util.find_spec(mod_name) is not None:
+                try:
+                    mod_ver = importlib.metadata.version(dist_name)
+                except Exception:
+                    mod_ver = "installed"
+                return ToolCapabilityInfo(
+                    tool_id=tool_id,
+                    name=name,
+                    category=category,
+                    description=description,
+                    installed=True,
+                    available=True,
+                    version=mod_ver,
+                    executable_path=f"{sys.executable} -m {mod_name}",
+                    environment="host",
+                    health_status=ToolHealthStatus.AVAILABLE,
+                    verification_method="python_module",
+                    last_checked=now_iso,
+                    reason=f"Verified Python security module '{dist_name}' ({mod_ver})",
+                    installation_guidance=guidance,
+                    supported_operations=supported_operations,
+                    supported_target_types=supported_target_types,
+                    requires_authorization=requires_authorization,
+                    passive_or_active=passive_or_active,
+                )
 
         # Special case: python3 is the current interpreter
         if tool_id == "python3":

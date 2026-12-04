@@ -35,8 +35,8 @@
 ## 🎯 Overview
 
 <div align="center">
-  <img src="docs/images/dashboard_overview.png" alt="RedLoop Security Operations & Assessment Workbench" width="100%"/>
-  <p><em>Figure 1: RedLoop Unified Operations & Assessment Workbench — Real-time telemetry, signed target scope status, and active incident response.</em></p>
+  <img src="artifacts/master_root_performance.png" alt="RedLoop Unified Command Center — Performance & Telemetry" width="100%"/>
+  <p><em>Figure 1: RedLoop Unified Command Center — Live process telemetry, provider-reported token ledger, and single-shell navigation on loopback (<code>127.0.0.1:8765</code>).</em></p>
 </div>
 
 **RedLoop** bridges autonomous offensive operations, forensic triage, and SOC engineering with a **machine-enforced, fail-closed security architecture**:
@@ -177,19 +177,30 @@ RedLoop is engineered for high-concurrency, resilient enterprise SOC deployment:
 
 ---
 
-## 🖥️ Unified Workbench & AI Copilot
+## 🖥️ Unified Command Center, Kali Terminal & AI Security Copilot
 
-RedLoop features a complete, operator-first user interface served locally on loopback (`http://127.0.0.1:8765`), integrating live terminal telemetry, incident case triage, and a grounded AI copilot.
+RedLoop features a single-shell, operator-first cybersecurity command center served locally on loopback (`http://127.0.0.1:8765`), with full **Light** and **Dark** theme support, real-time telemetry, a live Kali-style interactive terminal, and an Artex/PentestGPT-style AI Security Copilot.
+
+### Operations Overview & Security Workbench
+
+| Operations Overview & Risk Posture | Security Workbench & Investigation Pipeline |
+| :---: | :---: |
+| <img src="artifacts/master_operations_overview.png" alt="Operations Overview" width="100%"/> | <img src="artifacts/master_security_workbench.png" alt="Security Workbench" width="100%"/> |
+| *Real-time alert trends, risk posture scoring, SOC health metrics, and integration status.* | *Multi-stage vulnerability & surface assessment with cryptographic audit verification.* |
+
+### Kali-Style Interactive Terminal (`Live PTY` + `Scoped Shell`)
 
 <div align="center">
-  <img src="docs/images/workbench_investigation.png" alt="RedLoop SOC Investigation Workbench" width="100%"/>
-  <p><em>Figure 2: SOC Investigation Workbench — Real-time telemetry, execution choke point authorization, and incident response playbook execution.</em></p>
+  <img src="artifacts/kali_terminal_dark.png" alt="RedLoop Kali Linux Zsh-Style Interactive Terminal" width="100%"/>
+  <p><em>Figure 3: Real Interactive WebSocket PTY Terminal — Authentic Kali Linux Zsh prompt with live working-directory tracking, multi-tab sessions, Tab autocomplete, command history, search, and log export.</em></p>
 </div>
 
-<div align="center">
-  <img src="docs/images/chat_copilot.png" alt="RedLoop Grounded AI Security Copilot" width="100%"/>
-  <p><em>Figure 3: RedLoop AI Security Copilot — Grounded RAG reasoning, zero hallucinations, RFC citations, and resilient multi-tier inference failover.</em></p>
-</div>
+### AI Security Copilot (Artex / PentestGPT Workflows & Attachments)
+
+| Dark Mode + Multi-File Attachment Tray | Light Mode Clean Workspace |
+| :---: | :---: |
+| <img src="artifacts/chat_clean_dark_attached.png" alt="AI Security Copilot Dark Mode with Attachments" width="100%"/> | <img src="artifacts/chat_clean_light.png" alt="AI Security Copilot Light Mode" width="100%"/> |
+| *Streaming SSE responses, Artex/PentestGPT operational modes, reasoning effort control, and drag-and-drop / folder / SHA-256 file attachments.* | *Cohesive warm light theme with unified navigation, voice input, slash commands (<code>/recon</code>, <code>/audit</code>, <code>/nmap</code>), and one-click terminal execution.* |
 
 ---
 
@@ -363,7 +374,10 @@ redloop scope check 127.0.0.1 recon
 ### 3. Launch Services
 
 ```bash
-# Launch Unified Workbench and Console on loopback
+# Launch Unified Command Center on loopback (127.0.0.1:8765)
+python -m uvicorn redloop.unified_app:get_app --factory --host 127.0.0.1 --port 8765
+
+# Or launch via RedLoop CLI
 redloop report serve --port 8765
 
 # Start REDLOOP MCP Server over stdio
