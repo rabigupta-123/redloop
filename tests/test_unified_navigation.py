@@ -32,9 +32,10 @@ CLEAN_SPA_PATHS = [
     "/reports",
     "/terminal",
     "/settings",
-    "/workbench/copilot",
-    "/workbench/assessment",
-    "/workbench/security",
+    "/chat",
+    "/assessments",
+    "/workbench",
+    "/tools",
     "/workbench/recon",
     "/workbench/web-security",
     "/workbench/api-security",
@@ -62,7 +63,7 @@ def test_clean_path_routes_return_unified_spa(app_client, path):
     # Verify clean navigation links are present
     assert 'href="/overview"' in body
     assert 'href="/terminal"' in body
-    assert 'href="/workbench/security"' in body
+    assert 'href="/workbench"' in body
 
 
 def test_legacy_routes_remain_functional(app_client):
@@ -74,16 +75,11 @@ def test_legacy_routes_remain_functional(app_client):
     chat_resp = app_client.get("/chat")
     assert chat_resp.status_code == 200
 
-    # /performance legacy endpoint redirects to /?view=performance
-    perf_resp = app_client.get("/performance", follow_redirects=False)
-    assert perf_resp.status_code in (301, 302)
-    assert perf_resp.headers["location"] == "/?view=performance"
-
-    # Following redirect returns 200 with Performance dashboard
-    perf_followed = app_client.get("/performance", follow_redirects=True)
-    assert perf_followed.status_code == 200
-    assert "Performance" in perf_followed.text
-    assert 'id="section-system-health"' in perf_followed.text
+    # /performance clean route returns 200 directly with Performance active
+    perf_resp = app_client.get("/performance")
+    assert perf_resp.status_code == 200
+    assert "Performance" in perf_resp.text
+    assert 'id="section-system-health"' in perf_resp.text
 
 
 def test_root_renders_performance_dashboard(app_client):
@@ -95,7 +91,7 @@ def test_root_renders_performance_dashboard(app_client):
     assert "Performance" in body
     assert "Lifetime Chat Tokens" in body
     assert "Persisted Chat Token Usage" in body
-    assert 'data-section="system-health" href="/"' in body
+    assert 'data-section="system-health" href="/performance"' in body
 
 
 def test_view_performance_query_param(app_client):

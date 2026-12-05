@@ -129,7 +129,7 @@ Held-out dataset immutability is strictly enforced (`tests/fixtures/eval/intent_
 
 ## 5. Component Inventory
 
-Total inspected modules: **169**
+Total inspected modules: **171**
 
 | Module | Purpose / Docstring | Public API | Tests | Coverage |
 | :--- | :--- | :--- | :--- | :--- |
@@ -239,6 +239,7 @@ Total inspected modules: **169**
 | `src/redloop/engagement.py` | Engagement-Scoped Profiles Architecture (Phase B). | `UnauthorizedEngagementError, EngagementTarget, EngagementOutOfScope, EngagementScope, EngagementManager, pattern_matches_target...` | `tests/integration/ or suite` | N/A |
 | `src/redloop/executor.py` | Bounded retry execution for a small set of local, deterministic operations. | `PlanValidationError, OperationPlan, DivideArguments, ParseJsonArguments, Attempt, ExecutionReport...` | `tests/test_executor.py` | 90.4% |
 | `src/redloop/exploit.py` | Public export module for ExploitSimulator. | `` | `tests/integration/ or suite` | 0.0% |
+| `src/redloop/extensions.py` | ARTEX-inspired Agents, MCP Servers, Skills & Plugins Registry for REDLOOP. | `ExtensionsStore` | `tests/integration/ or suite` | N/A |
 | `src/redloop/forensics.py` | Bounded, static-only file triage. Uploaded content is never executed. | `FileProfile, ExtractedIOCs, YaraMatch, ForensicsReport, YaraScanner, ForensicsAnalyzer` | `tests/test_forensics.py` | 74.1% |
 | `src/redloop/forensics_advanced.py` | Advanced Blue Team and Digital Forensics Analysis Engine for REDLOOP. | `IOCItem, ForensicsReport, AdvancedForensicsEngine, get_advanced_forensics_engine` | `tests/test_forensics_advanced.py` | 50.0% |
 | `src/redloop/hardening.py` | Production Hardening Suite (Phase G.3). | `TokenBucket, RateLimiter, StructuredJsonFormatter, LLMCircuitBreaker, ProductionHardeningMiddleware, redact_secrets...` | `tests/integration/ or suite` | N/A |
@@ -265,6 +266,7 @@ Total inspected modules: **169**
 | `src/redloop/investigation.py` | Investigation-first architecture for REDLOOP cybersecurity platform. | `TimelineEvent, Investigation, InvestigationStore, utc_now_iso, get_investigation_store` | `tests/integration/ or suite` | 80.3% |
 | `src/redloop/investigation_graph.py` | Dual-Graph Investigation System, Replay Engine, Remediation Verification, and Multi-Model Evaluator. | `ProvenanceType, NodeType, GraphNode, GraphEdge, InvestigationGraph, RemediationVerifier...` | `tests/test_investigation_graph.py` | 83.8% |
 | `src/redloop/llm.py` | Provider-neutral LLM calls and runtime configuration for RedLoop. | `Provider, ProviderStatus, CompletionResult, LLMError, InsufficientMemoryError, ProviderNotConfiguredError...` | `tests/test_llm.py` | 59.6% |
+| `src/redloop/llm_profiles.py` | ARTEX-style LLM Profile & API Key Management for REDLOOP. | `LLMProfileStore, mask_secret` | `tests/integration/ or suite` | N/A |
 | `src/redloop/local_openai_adapter.py` | Generalized Local OpenAI-Compatible Endpoint Adapter (Phase L, Gate L.7). | `LocalOpenAIEndpointConfig, LocalOpenAICompletion, LocalOpenAIClient, select_resource_aware_local_openai_model, run_local_openai_30_prompt_benchmark` | `tests/integration/ or suite` | N/A |
 | `src/redloop/memory.py` | Local episodic memory with bounded lexical similarity retrieval. | `MemoryRecord, MemoryMatch, EpisodicMemory` | `tests/test_memory.py` | 96.5% |
 | `src/redloop/osint_engine.py` | Unified OSINT Intelligence Engine for REDLOOP. | `OSINTVerificationState, OSINTResult, OSINTCache, OSINTEngine, classify_ip_address, request_with_backoff...` | `tests/test_osint_engine.py` | 76.3% |
@@ -307,11 +309,12 @@ Total inspected modules: **169**
 
 ## 6. Route Inventory (REST & WebSocket Endpoints)
 
-Total declared endpoints: **284**
+Total declared endpoints: **324**
 
 | Method | Path | Handler | Auth Requirements | Audit Trail |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/` | `dashboard` | Loopback Only | None |
+| `GET` | `/agents` | `dashboard` | Loopback Only | None |
 | `GET` | `/api/agent/tasks` | `list_agent_tasks` | Loopback Only | None |
 | `POST` | `/api/agent/tasks` | `create_agent_task_endpoint` | Loopback Only | None |
 | `GET` | `/api/agent/tasks/{task_id}` | `get_agent_task_details` | Loopback Only | None |
@@ -320,6 +323,10 @@ Total declared endpoints: **284**
 | `GET` | `/api/agent/tasks/{task_id}/steps` | `get_agent_task_steps` | Loopback Only | None |
 | `POST` | `/api/agentic/execute` | `execute_agentic_workflow` | Loopback Only | None |
 | `POST` | `/api/agentic/plan` | `create_agentic_plan` | Loopback Only | None |
+| `GET` | `/api/agents` | `list_agents_api` | Loopback Only | None |
+| `POST` | `/api/agents` | `upsert_agent_api` | Loopback Only | None |
+| `DELETE` | `/api/agents/{agent_key}` | `delete_agent_api` | Loopback Only | None |
+| `POST` | `/api/agents/{agent_key}/toggle` | `toggle_agent_api` | Loopback Only | None |
 | `GET` | `/api/analytics/risk` | `get_risk_analytics_endpoint` | Loopback Only | None |
 | `GET` | `/api/architecture/matrix` | `get_architecture_matrix_endpoint` | Loopback Only | None |
 | `GET` | `/api/assessment/list` | `list_assessments` | Loopback Only | HMAC Audit Ledger |
@@ -367,6 +374,7 @@ Total declared endpoints: **284**
 | `POST` | `/api/chat/stream` | `chat_stream_api` | Loopback Only | HMAC Audit Ledger |
 | `GET` | `/api/core-integrations` | `get_core_integrations_endpoint` | Loopback Only | None |
 | `POST` | `/api/core-integrations/test-all` | `test_all_core_integrations_endpoint` | Loopback Only | None |
+| `POST` | `/api/core-integrations/{provider_id}/configure` | `configure_core_integration` | Loopback Only | None |
 | `POST` | `/api/core-integrations/{provider_id}/test` | `test_core_integration_endpoint` | Loopback Only | None |
 | `GET` | `/api/detections/coverage` | `get_detection_coverage_endpoint` | Loopback Only | None |
 | `GET` | `/api/detections/rules` | `list_detection_rules_endpoint` | Loopback Only | None |
@@ -376,6 +384,7 @@ Total declared endpoints: **284**
 | `POST` | `/api/detections/rules/{rule_id}/test` | `test_detection_rule_endpoint` | Loopback Only | None |
 | `GET` | `/api/entries` | `entries` | Loopback Only | None |
 | `GET` | `/api/findings` | `list_findings_endpoint` | Loopback Only | None |
+| `GET` | `/api/findings` | `list_all_findings_api` | Loopback Only | None |
 | `GET` | `/api/findings/{finding_id}` | `get_finding_detail_endpoint` | Loopback Only | None |
 | `POST` | `/api/findings/{finding_id}/validate` | `validate_finding_endpoint` | Loopback Only | None |
 | `POST` | `/api/forensics/advanced-triage` | `triage_forensics_artifact` | Loopback Only | None |
@@ -423,6 +432,10 @@ Total declared endpoints: **284**
 | `POST` | `/api/integrations/{provider_id}/test` | `test_integration_endpoint` | Loopback Only | None |
 | `GET` | `/api/intelligence/cve/{cve_id}` | `get_cve_intelligence_endpoint` | Loopback Only | None |
 | `GET` | `/api/intelligence/epss/{cve_id}` | `get_epss_intelligence_endpoint` | Loopback Only | None |
+| `GET` | `/api/intercept/rules` | `list_intercept_rules_api` | Loopback Only | None |
+| `POST` | `/api/intercept/rules` | `upsert_intercept_rule_api` | Loopback Only | None |
+| `DELETE` | `/api/intercept/rules/{rule_id}` | `delete_intercept_rule_api` | Loopback Only | None |
+| `POST` | `/api/intercept/rules/{rule_id}/toggle` | `toggle_intercept_rule_api` | Loopback Only | None |
 | `POST` | `/api/investigation/pipeline/start` | `start_investigation_pipeline_endpoint` | Loopback Only | HMAC Audit Ledger |
 | `POST` | `/api/investigation/pipeline/{pipeline_id}/cancel` | `cancel_investigation_pipeline_endpoint` | Loopback Only | HMAC Audit Ledger |
 | `GET` | `/api/investigation/pipeline/{pipeline_id}/report` | `get_investigation_pipeline_report_endpoint` | Loopback Only | HMAC Audit Ledger |
@@ -446,6 +459,15 @@ Total declared endpoints: **284**
 | `GET` | `/api/knowledge/diagnostics` | `get_knowledge_diagnostics` | Loopback Only | None |
 | `POST` | `/api/knowledge/feedback` | `record_knowledge_feedback` | Loopback Only | None |
 | `POST` | `/api/knowledge/lessons/review` | `review_knowledge_lesson` | Loopback Only | None |
+| `GET` | `/api/llm/profiles` | `list_llm_profiles` | Loopback Only | None |
+| `POST` | `/api/llm/profiles` | `upsert_llm_profile` | Loopback Only | None |
+| `DELETE` | `/api/llm/profiles/{profile_id}` | `delete_llm_profile` | Loopback Only | None |
+| `POST` | `/api/llm/profiles/{profile_id}/default` | `set_default_llm_profile` | Loopback Only | None |
+| `POST` | `/api/llm/profiles/{profile_id}/test` | `test_llm_profile` | Loopback Only | None |
+| `GET` | `/api/mcp/servers` | `list_mcp_servers_api` | Loopback Only | None |
+| `POST` | `/api/mcp/servers` | `upsert_mcp_server_api` | Loopback Only | None |
+| `DELETE` | `/api/mcp/servers/{server_id}` | `delete_mcp_server_api` | Loopback Only | None |
+| `POST` | `/api/mcp/servers/{server_id}/test` | `test_mcp_server_api` | Loopback Only | None |
 | `GET` | `/api/metrics/live` | `live_metrics` | Loopback Only | None |
 | `GET` | `/api/metrics/quality` | `get_quality_metrics_endpoint` | Loopback Only | None |
 | `GET` | `/api/metrics/soc` | `get_soc_operational_metrics_endpoint` | Loopback Only | None |
@@ -464,6 +486,10 @@ Total declared endpoints: **284**
 | `GET` | `/api/performance` | `performance_telemetry_api` | Loopback Only | None |
 | `GET` | `/api/performance` | `performance_telemetry` | Loopback Only | None |
 | `GET` | `/api/performance/summary` | `performance_summary_api` | Loopback Only | None |
+| `GET` | `/api/plugins` | `list_plugins_api` | Loopback Only | None |
+| `POST` | `/api/plugins` | `upsert_plugin_api` | Loopback Only | None |
+| `DELETE` | `/api/plugins/{plugin_id}` | `delete_plugin_api` | Loopback Only | None |
+| `POST` | `/api/plugins/{plugin_id}/toggle` | `toggle_plugin_api` | Loopback Only | None |
 | `GET` | `/api/providers/config` | `get_providers_config` | Loopback Only | None |
 | `POST` | `/api/providers/config` | `update_provider_config` | Loopback Only | None |
 | `POST` | `/api/providers/test` | `test_provider_gateway` | Loopback Only | None |
@@ -474,6 +500,10 @@ Total declared endpoints: **284**
 | `GET` | `/api/scope` | `api_scope` | Loopback Only | None |
 | `GET` | `/api/search` | `global_search_api` | Loopback Only | None |
 | `GET` | `/api/search` | `global_search` | Loopback Only | None |
+| `GET` | `/api/skills` | `list_skills_api` | Loopback Only | None |
+| `POST` | `/api/skills` | `upsert_skill_api` | Loopback Only | None |
+| `DELETE` | `/api/skills/{skill_id}` | `delete_skill_api` | Loopback Only | None |
+| `POST` | `/api/skills/{skill_id}/toggle` | `toggle_skill_api` | Loopback Only | None |
 | `GET` | `/api/soar/executions` | `list_soar_executions_endpoint` | Loopback Only | None |
 | `GET` | `/api/soar/executions/{execution_id}` | `get_soar_execution_endpoint` | Loopback Only | None |
 | `POST` | `/api/soar/executions/{execution_id}/cancel` | `cancel_soar_execution_endpoint` | Loopback Only | None |
@@ -538,6 +568,7 @@ Total declared endpoints: **284**
 | `POST` | `/api/workbench/engagements/import` | `import_scope` | Loopback Only | None |
 | `POST` | `/api/workbench/engagements/self-authorize` | `self_authorize` | Loopback Only | None |
 | `POST` | `/api/workbench/engagements/{engagement_id}/activate` | `activate_engagement` | Loopback Only | None |
+| `POST` | `/api/workbench/http-replay` | `workbench_http_replay_api` | Loopback Only | None |
 | `GET` | `/api/workbench/integrations/connectors` | `list_connectors` | Loopback Only | None |
 | `POST` | `/api/workbench/integrations/connectors` | `create_connector` | Loopback Only | None |
 | `GET` | `/api/workbench/integrations/connectors/telemetry` | `get_all_connectors_telemetry` | Loopback Only | None |
@@ -563,16 +594,26 @@ Total declared endpoints: **284**
 | `GET` | `/api/workbench/task-graphs/{graph_id}` | `get_workbench_task_graph` | Loopback Only | None |
 | `GET` | `/api/workbench/tasks` | `list_workbench_tasks` | Loopback Only | None |
 | `GET` | `/api/workbench/tools` | `list_workbench_tools` | Loopback Only | None |
-| `GET` | `/chat` | `chat_page` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/assessments` | `dashboard` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/audit` | `dashboard` | Loopback Only | None |
+| `GET` | `/chat` | `dashboard` | Loopback Only | HMAC Audit Ledger |
 | `POST` | `/chat` | `send_message` | Loopback Only | HMAC Audit Ledger |
 | `GET` | `/command-center` | `dashboard` | Loopback Only | None |
 | `GET` | `/evidence` | `dashboard` | Loopback Only | None |
 | `GET` | `/favicon.ico` | `favicon` | Loopback Only | None |
+| `GET` | `/findings` | `dashboard` | Loopback Only | None |
+| `GET` | `/graph` | `dashboard` | Loopback Only | None |
 | `GET` | `/health` | `health_check` | Loopback Only | None |
 | `GET` | `/healthz` | `health_check` | Loopback Only | None |
+| `GET` | `/identity` | `dashboard` | Loopback Only | None |
+| `GET` | `/interception-rules` | `dashboard` | Loopback Only | None |
+| `GET` | `/legacy/chat` | `chat_page` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/mcp` | `dashboard` | Loopback Only | None |
 | `GET` | `/openapi.json` | `openapi` | Loopback Only | None |
 | `GET` | `/overview` | `dashboard` | Loopback Only | None |
-| `GET` | `/performance` | `performance_redirect` | Loopback Only | None |
+| `GET` | `/performance` | `dashboard` | Loopback Only | None |
+| `GET` | `/plugins` | `dashboard` | Loopback Only | None |
+| `GET` | `/providers` | `dashboard` | Loopback Only | None |
 | `GET` | `/readyz` | `ready_check` | Loopback Only | None |
 | `GET` | `/report/html` | `report_html` | Loopback Only | None |
 | `GET` | `/report/json` | `report_json` | Loopback Only | None |
@@ -584,10 +625,11 @@ Total declared endpoints: **284**
 | `GET` | `/settings` | `dashboard` | Loopback Only | None |
 | `GET` | `/soc` | `dashboard` | Loopback Only | None |
 | `GET` | `/terminal` | `dashboard` | Loopback Only | HMAC Audit Ledger |
+| `GET` | `/threat-intel` | `dashboard` | Loopback Only | None |
+| `GET` | `/tools` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench/api-security` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench/assessment` | `dashboard` | Loopback Only | HMAC Audit Ledger |
-| `GET` | `/workbench/copilot` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench/evidence` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench/forensics` | `dashboard` | Loopback Only | None |
 | `GET` | `/workbench/osint` | `dashboard` | Loopback Only | None |

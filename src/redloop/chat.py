@@ -2781,7 +2781,7 @@ def register_chat_routes(
         _search_cache[query] = (now, res_list)
         return JSONResponse({"results": res_list, "cached": False})
 
-    @router.get("/chat", response_class=HTMLResponse)
+    @router.get("/legacy/chat", response_class=HTMLResponse)
     def chat_page(request: Request) -> HTMLResponse:
         if not _is_loopback_request(request):
             return HTMLResponse("Chat is only available on loopback.", status_code=403)
@@ -2807,6 +2807,17 @@ def register_chat_routes(
             conversations=store.list(token),
         )
         return attach_session_cookie(response, request, token, is_new=is_new)
+
+    def _ensure_chat_session_cookie(request: Request, response: HTMLResponse) -> HTMLResponse:
+        token, session, is_new = resolve_session(
+            request.cookies.get(SESSION_COOKIE), create=True
+        )
+        assert token is not None and session is not None
+        if not session.conversation_id:
+            store.create(token, session)
+        return attach_session_cookie(response, request, token, is_new=is_new)
+
+    app.state._ensure_chat_session_cookie = _ensure_chat_session_cookie
 
     @router.post("/chat", response_class=HTMLResponse)
     async def send_message(request: Request) -> HTMLResponse:

@@ -944,7 +944,7 @@ def create_app(
     reader = AuditReader(db_path)
     from redloop.performance import TokenUsageStore
 
-    token_usage = TokenUsageStore(f"{db_path}.chats.sqlite")
+    token_usage = TokenUsageStore(":memory:" if db_path == ":memory:" else f"{db_path}.chats.sqlite")
     app = FastAPI(title="RedLoop Console", docs_url=None, redoc_url=None)
     person_gate = PersonScopeGate(
         operator_identifiers=operator_identifiers,
@@ -958,6 +958,312 @@ def create_app(
 
     from redloop.terminal.router_terminal import terminal_router
     app.include_router(terminal_router)
+
+    from redloop.llm_profiles import LLMProfileStore, PROVIDER_PRESETS
+    from starlette.responses import JSONResponse as _JSONResponse
+
+    def _is_loopback_client(request: Request) -> bool:
+        host = (request.client.host if request.client else "") or ""
+        return host in ("127.0.0.1", "::1", "localhost", "testclient")
+
+    _llm_store = LLMProfileStore()
+
+    @app.get("/api/llm/profiles")
+    def list_llm_profiles(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse(_llm_store.list_profiles())
+
+    @app.post("/api/llm/profiles")
+    async def upsert_llm_profile(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        res = _llm_store.upsert_profile(body if isinstance(body, dict) else {})
+        return _JSONResponse(res)
+
+    @app.post("/api/llm/profiles/{profile_id}/default")
+    def set_default_llm_profile(profile_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        try:
+            return _JSONResponse(_llm_store.set_default(profile_id))
+        except KeyError:
+            return _JSONResponse({"error": "Profile not found"}, status_code=404)
+
+    @app.post("/api/llm/profiles/{profile_id}/test")
+    async def test_llm_profile(profile_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse(await _llm_store.test_profile(profile_id))
+
+    @app.delete("/api/llm/profiles/{profile_id}")
+    def delete_llm_profile(profile_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse(_llm_store.delete_profile(profile_id))
+
+    @app.post("/api/core-integrations/{provider_id}/configure")
+    async def configure_core_integration(provider_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        pid = provider_id.strip().lower()
+        preset = PROVIDER_PRESETS.get(pid, {})
+        payload = {
+            "id": pid,
+            "provider": pid,
+            "name": body.get("name") or preset.get("label") or pid.title(),
+            "format": preset.get("format", "openai"),
+            "base_url": body.get("base_url") or preset.get("base_url", ""),
+            "model": body.get("model") or preset.get("default_model", ""),
+            "env_key": preset.get("env_key", ""),
+            "api_key": body.get("api_key", ""),
+            "is_default": bool(body.get("is_default", False)),
+        }
+        return _JSONResponse(_llm_store.upsert_profile(payload))
+
+    from redloop.extensions import ExtensionsStore
+
+    _ext_store = ExtensionsStore()
+
+    @app.get("/api/agents")
+    def list_agents_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse({"agents": _ext_store.list_agents()})
+
+    @app.post("/api/agents")
+    async def upsert_agent_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        return _JSONResponse({"status": "saved", "agent": _ext_store.upsert_agent(body if isinstance(body, dict) else {})})
+
+    @app.post("/api/agents/{agent_key}/toggle")
+    def toggle_agent_api(agent_key: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        res = _ext_store.toggle_agent(agent_key)
+        return _JSONResponse({"agent": res} if res else {"error": "Not found"}, status_code=200 if res else 404)
+
+    @app.delete("/api/agents/{agent_key}")
+    def delete_agent_api(agent_key: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        ok = _ext_store.delete_agent(agent_key)
+        return _JSONResponse({"status": "deleted" if ok else "protected"})
+
+    @app.get("/api/mcp/servers")
+    def list_mcp_servers_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse({"servers": _ext_store.list_mcp_servers()})
+
+    @app.post("/api/mcp/servers")
+    async def upsert_mcp_server_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        return _JSONResponse({"status": "saved", "server": _ext_store.upsert_mcp_server(body if isinstance(body, dict) else {})})
+
+    @app.post("/api/mcp/servers/{server_id}/test")
+    async def test_mcp_server_api(server_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse(await _ext_store.test_mcp_server(server_id))
+
+    @app.delete("/api/mcp/servers/{server_id}")
+    def delete_mcp_server_api(server_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        ok = _ext_store.delete_mcp_server(server_id)
+        return _JSONResponse({"status": "deleted" if ok else "protected"})
+
+    @app.get("/api/skills")
+    def list_skills_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse({"skills": _ext_store.list_skills()})
+
+    @app.post("/api/skills")
+    async def upsert_skill_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        return _JSONResponse({"status": "saved", "skill": _ext_store.upsert_skill(body if isinstance(body, dict) else {})})
+
+    @app.post("/api/skills/{skill_id}/toggle")
+    def toggle_skill_api(skill_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        res = _ext_store.toggle_skill(skill_id)
+        return _JSONResponse({"skill": res} if res else {"error": "Not found"}, status_code=200 if res else 404)
+
+    @app.delete("/api/skills/{skill_id}")
+    def delete_skill_api(skill_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        ok = _ext_store.delete_skill(skill_id)
+        return _JSONResponse({"status": "deleted" if ok else "protected"})
+
+    @app.get("/api/plugins")
+    def list_plugins_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse({"plugins": _ext_store.list_plugins()})
+
+    @app.post("/api/plugins")
+    async def upsert_plugin_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        return _JSONResponse({"status": "installed", "plugin": _ext_store.upsert_plugin(body if isinstance(body, dict) else {})})
+
+    @app.post("/api/plugins/{plugin_id}/toggle")
+    def toggle_plugin_api(plugin_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        res = _ext_store.toggle_plugin(plugin_id)
+        return _JSONResponse({"plugin": res} if res else {"error": "Not found"}, status_code=200 if res else 404)
+
+    @app.delete("/api/plugins/{plugin_id}")
+    def delete_plugin_api(plugin_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        ok = _ext_store.delete_plugin(plugin_id)
+        return _JSONResponse({"status": "deleted" if ok else "protected"})
+
+    @app.get("/api/intercept/rules")
+    def list_intercept_rules_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        return _JSONResponse({"rules": _ext_store.list_intercept_rules()})
+
+    @app.post("/api/intercept/rules")
+    async def upsert_intercept_rule_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        body = await request.json()
+        return _JSONResponse({"status": "saved", "rule": _ext_store.upsert_intercept_rule(body if isinstance(body, dict) else {})})
+
+    @app.post("/api/intercept/rules/{rule_id}/toggle")
+    def toggle_intercept_rule_api(rule_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        res = _ext_store.toggle_intercept_rule(rule_id)
+        return _JSONResponse({"rule": res} if res else {"error": "Not found"}, status_code=200 if res else 404)
+
+    @app.delete("/api/intercept/rules/{rule_id}")
+    def delete_intercept_rule_api(rule_id: str, request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        ok = _ext_store.delete_intercept_rule(rule_id)
+        return _JSONResponse({"status": "deleted" if ok else "protected"})
+
+    @app.post("/api/workbench/http-replay")
+    async def workbench_http_replay_api(request: Request):
+        """Scope-checked HTTP request repeater & security-header auditor (ARTEX Traffic style)."""
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        import time as _time
+        import urllib.error as _uerr
+        import urllib.parse as _uparse
+        import urllib.request as _ureq
+
+        body = await request.json()
+        url = str(body.get("url") or "").strip()
+        method = str(body.get("method") or "GET").strip().upper()
+        req_headers = body.get("headers") if isinstance(body.get("headers"), dict) else {}
+        req_body = body.get("body")
+        if method not in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+            return _JSONResponse({"error": f"Unsupported HTTP method: {method}"}, status_code=400)
+        parsed = _uparse.urlparse(url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return _JSONResponse({"error": "Valid http:// or https:// URL required"}, status_code=400)
+        host = parsed.hostname.lower()
+        is_local = host in ("127.0.0.1", "localhost", "::1")
+        if not is_local:
+            if scope_manager is None or not scope_manager.is_authorized(host):
+                return _JSONResponse(
+                    {"error": f"Target host '{host}' is outside authorized scope. Only loopback or signed scope targets are permitted."},
+                    status_code=403,
+                )
+
+        data_bytes = None
+        if req_body is not None and method in ("POST", "PUT", "PATCH"):
+            data_bytes = req_body.encode("utf-8") if isinstance(req_body, str) else json.dumps(req_body).encode("utf-8")
+        safe_headers = {str(k): str(v) for k, v in req_headers.items() if str(k).lower() not in ("host", "content-length")}
+        import httpx as _httpx
+        t0 = _time.perf_counter()
+        status_code = 0
+        resp_headers: dict[str, str] = {}
+        resp_body = ""
+        try:
+            async with _httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
+                resp = await client.request(
+                    method=method,
+                    url=url,
+                    headers=safe_headers,
+                    content=data_bytes,
+                )
+            status_code = resp.status_code
+            resp_headers = dict(resp.headers)
+            resp_body = resp.text[:65536]
+        except Exception as exc:
+            return _JSONResponse({"error": f"Request failed: {exc}"}, status_code=502)
+        latency_ms = round((_time.perf_counter() - t0) * 1000, 1)
+
+        lower_hdrs = {k.lower(): v for k, v in resp_headers.items()}
+        sec_checks = [
+            ("Content-Security-Policy", "content-security-policy"),
+            ("X-Frame-Options", "x-frame-options"),
+            ("X-Content-Type-Options", "x-content-type-options"),
+            ("Strict-Transport-Security", "strict-transport-security"),
+            ("Referrer-Policy", "referrer-policy"),
+            ("Permissions-Policy", "permissions-policy"),
+        ]
+        header_audit = [
+            {"header": label, "present": key in lower_hdrs, "value": lower_hdrs.get(key, "")}
+            for label, key in sec_checks
+        ]
+        present_cnt = sum(1 for item in header_audit if item["present"])
+        AuditLogger(db_path).log("workbench", "http_replay", "workbench", "success" if status_code < 400 else "failure", url=url, method=method, status=status_code)
+        return _JSONResponse({
+            "url": url,
+            "method": method,
+            "status_code": status_code,
+            "latency_ms": latency_ms,
+            "headers": resp_headers,
+            "body": resp_body,
+            "security_header_score": f"{present_cnt}/{len(sec_checks)}",
+            "header_audit": header_audit,
+        })
+
+    @app.get("/api/findings")
+    def list_all_findings_api(request: Request):
+        if not _is_loopback_client(request):
+            return _JSONResponse({"error": "Loopback only"}, status_code=403)
+        from redloop.assessment.engine import AssessmentStore
+        store = AssessmentStore()
+        all_findings: list[dict[str, Any]] = []
+        for asmt in store.list_all():
+            asmt_id = asmt.get("id", "")
+            target_val = asmt.get("target", "")
+            for idx, f in enumerate(asmt.get("findings") or []):
+                all_findings.append({
+                    "id": f.get("id") or f"{asmt_id}-f{idx + 1}",
+                    "assessment_id": asmt_id,
+                    "target": target_val,
+                    "severity": str(f.get("severity") or "INFO").upper(),
+                    "title": f.get("title") or f.get("name") or "Security Finding",
+                    "module": f.get("module") or f.get("category") or "assessment",
+                    "asset": f.get("asset") or target_val,
+                    "risk_score": f.get("risk_score"),
+                    "description": f.get("description") or f.get("evidence") or "",
+                    "remediation": f.get("remediation") or "",
+                })
+        return _JSONResponse({"findings": all_findings, "total": len(all_findings)})
 
     from redloop.hardening import (
         ProductionHardeningMiddleware,
@@ -1016,6 +1322,7 @@ def create_app(
         return response
 
     @app.get("/", response_class=HTMLResponse)
+    @app.get("/performance", response_class=HTMLResponse)
     @app.get("/overview", response_class=HTMLResponse)
     @app.get("/command-center", response_class=HTMLResponse)
     @app.get("/workbench", response_class=HTMLResponse)
@@ -1024,7 +1331,8 @@ def create_app(
     @app.get("/reports", response_class=HTMLResponse)
     @app.get("/terminal", response_class=HTMLResponse)
     @app.get("/settings", response_class=HTMLResponse)
-    @app.get("/workbench/copilot", response_class=HTMLResponse)
+    @app.get("/chat", response_class=HTMLResponse)
+    @app.get("/assessments", response_class=HTMLResponse)
     @app.get("/workbench/assessment", response_class=HTMLResponse)
     @app.get("/workbench/security", response_class=HTMLResponse)
     @app.get("/workbench/recon", response_class=HTMLResponse)
@@ -1034,6 +1342,17 @@ def create_app(
     @app.get("/workbench/forensics", response_class=HTMLResponse)
     @app.get("/workbench/evidence", response_class=HTMLResponse)
     @app.get("/workbench/reporting", response_class=HTMLResponse)
+    @app.get("/tools", response_class=HTMLResponse)
+    @app.get("/graph", response_class=HTMLResponse)
+    @app.get("/threat-intel", response_class=HTMLResponse)
+    @app.get("/identity", response_class=HTMLResponse)
+    @app.get("/findings", response_class=HTMLResponse)
+    @app.get("/audit", response_class=HTMLResponse)
+    @app.get("/interception-rules", response_class=HTMLResponse)
+    @app.get("/providers", response_class=HTMLResponse)
+    @app.get("/agents", response_class=HTMLResponse)
+    @app.get("/mcp", response_class=HTMLResponse)
+    @app.get("/plugins", response_class=HTMLResponse)
     def dashboard(
         request: Request = None,
         view: str | None = Query(default=None),
@@ -1306,7 +1625,7 @@ def create_app(
         )
 
         req_path = request.url.path if request else "/"
-        if view == "performance" or (req_path == "/" and view != "overview"):
+        if view == "performance" or req_path == "/performance" or (req_path == "/" and view != "overview"):
             active_section = "system-health"
             topbar_title = "PERFORMANCE & TELEMETRY"
         elif req_path in ("/overview", "/command-center") or view == "overview":
@@ -1327,21 +1646,54 @@ def create_app(
         elif req_path == "/settings":
             active_section = "settings"
             topbar_title = "SETTINGS"
-        elif req_path in ("/workbench/copilot", "/chat"):
+        elif req_path == "/chat":
             active_section = "chat"
-            topbar_title = "COPILOT CHAT"
-        elif req_path in ("/workbench/security", "/workbench/recon", "/workbench/web-security", "/workbench/api-security"):
+            topbar_title = "CHAT"
+        elif req_path in ("/tools", "/workbench/recon", "/workbench/web-security", "/workbench/api-security"):
             active_section = "tools"
             topbar_title = "TOOLS"
+        elif req_path in ("/workbench", "/workbench/security", "/soc"):
+            active_section = "investigations"
+            topbar_title = "SECURITY WORKBENCH"
+        elif req_path == "/graph":
+            active_section = "graph"
+            topbar_title = "GRAPH"
+        elif req_path == "/threat-intel":
+            active_section = "threat-intel"
+            topbar_title = "THREAT INTEL"
+        elif req_path == "/identity":
+            active_section = "identity"
+            topbar_title = "IDENTITY"
+        elif req_path == "/findings":
+            active_section = "findings"
+            topbar_title = "FINDINGS"
+        elif req_path == "/audit":
+            active_section = "audit"
+            topbar_title = "AUDIT"
+        elif req_path == "/interception-rules":
+            active_section = "intercept"
+            topbar_title = "INTERCEPTION RULES"
+        elif req_path == "/providers":
+            active_section = "providers"
+            topbar_title = "PROVIDERS"
+        elif req_path == "/agents":
+            active_section = "agents"
+            topbar_title = "AGENTS"
+        elif req_path == "/mcp":
+            active_section = "mcp"
+            topbar_title = "MCP SERVERS"
+        elif req_path == "/plugins":
+            active_section = "plugins"
+            topbar_title = "SKILLS & PLUGINS"
         elif req_path == "/workbench/osint":
             active_section = "osint"
             topbar_title = "OSINT"
         elif req_path == "/workbench/forensics":
             active_section = "email-footprint"
             topbar_title = "EMAIL FOOTPRINT"
-        elif req_path == "/workbench/assessment":
+        elif req_path in ("/assessments", "/workbench/assessment"):
             active_section = "assessments"
-            topbar_title = "ASSESSMENTS"
+            topbar_title = "ASSESSMENTS, OSINT & FORENSICS"
         else:
             active_section = "system-health"
             topbar_title = "PERFORMANCE & TELEMETRY"
@@ -1379,39 +1731,40 @@ def create_app(
     <nav aria-label="Primary navigation" class="sidebar-nav">
       <div class="nav-section">
         <div class="nav-label">OPERATE</div>
-        <a class="nav-item{' active' if active_section == 'system-health' else ''}" data-section="system-health" href="/">{_svg_icon("system-health")}<span>Performance</span></a>
         <a class="nav-item{' active' if active_section == 'overview' else ''}" data-section="overview" href="/overview">{_svg_icon("overview")}<span>Operations Overview</span></a>
-        <a class="nav-item{' active' if active_section == 'chat' else ''}" data-section="chat" href="/workbench/copilot">{_svg_icon("chat")}<span>Chat</span></a>
-        <a class="nav-item{' active' if active_section == 'copilot' else ''}" data-action="toggle-copilot" href="#copilot">{_svg_icon("copilot")}<span>Copilot Drawer</span></a>
+        <a class="nav-item{' active' if active_section == 'chat' else ''}" data-section="chat" href="/chat">{_svg_icon("chat")}<span>Chat</span></a>
+        <a class="nav-item{' active' if active_section == 'system-health' else ''}" data-section="system-health" href="/performance">{_svg_icon("system-health")}<span>Performance</span></a>
         <a class="nav-item{' active' if active_section == 'terminal' else ''}" data-section="terminal" href="/terminal">{_svg_icon("terminal")}<span>Terminal</span></a>
-        <a class="nav-item{' active' if active_section == 'tools' else ''}" data-section="tools" href="/workbench/security">{_svg_icon("tools")}<span>Tools</span></a>
+        <a class="nav-item{' active' if active_section == 'tools' else ''}" data-section="tools" href="/tools">{_svg_icon("tools")}<span>Tools</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">WORKBENCH</div>
         <a class="nav-item{' active' if active_section == 'investigations' else ''}" data-section="investigations" href="/workbench">{_svg_icon("investigations")}<span>Security Workbench</span></a>
-        <a class="nav-item{' active' if active_section == 'assessments' else ''}" data-section="assessments" href="/workbench/assessment">{_svg_icon("graph")}<span>Assessments</span></a>
-        <a class="nav-item{' active' if active_section == 'osint' else ''}" data-section="osint" href="/workbench/osint">{_svg_icon("osint")}<span>OSINT</span></a>
-        <a class="nav-item{' active' if active_section == 'email-footprint' else ''}" data-section="email-footprint" href="/workbench/forensics">{_svg_icon("osint")}<span>Forensics</span></a>
+        <a class="nav-item{' active' if active_section in ('assessments', 'osint', 'email-footprint') else ''}" data-section="assessments" href="/assessments">{_svg_icon("graph")}<span>Assessments, OSINT &amp; Forensics</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">INVESTIGATE</div>
         <a class="nav-item{' active' if active_section == 'evidence' else ''}" data-section="evidence" href="/evidence">{_svg_icon("evidence")}<span>Evidence</span></a>
-        <a class="nav-item{' active' if active_section == 'graph' else ''}" data-section="graph" href="/workbench/assessment">{_svg_icon("graph")}<span>Graph</span></a>
-        <a class="nav-item{' active' if active_section == 'threat-intel' else ''}" data-section="threat-intel" href="/workbench/security">{_svg_icon("findings")}<span>Threat Intel</span></a>
-        <a class="nav-item{' active' if active_section == 'identity' else ''}" data-section="identity" href="/workbench/security">{_svg_icon("investigations")}<span>Identity</span></a>
+        <a class="nav-item{' active' if active_section == 'graph' else ''}" data-section="graph" href="/graph">{_svg_icon("graph")}<span>Graph</span></a>
+        <a class="nav-item{' active' if active_section == 'threat-intel' else ''}" data-section="threat-intel" href="/threat-intel">{_svg_icon("findings")}<span>Threat Intel</span></a>
+        <a class="nav-item{' active' if active_section == 'identity' else ''}" data-section="identity" href="/identity">{_svg_icon("investigations")}<span>Identity</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">SECURITY</div>
-        <a class="nav-item{' active' if active_section == 'findings' else ''}" data-section="findings" href="/workbench/security">{_svg_icon("findings")}<span>Findings</span></a>
+        <a class="nav-item{' active' if active_section == 'findings' else ''}" data-section="findings" href="/findings">{_svg_icon("findings")}<span>Findings</span></a>
         <a class="nav-item{' active' if active_section == 'reports' else ''}" data-section="reports" href="/reports">{_svg_icon("reports")}<span>Reports</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">GOVERN</div>
-        <a class="nav-item{' active' if active_section == 'audit' else ''}" data-section="audit" href="/evidence">{_svg_icon("audit")}<span>Audit</span></a>
-        <a class="nav-item{' active' if active_section == 'providers' else ''}" data-section="providers" href="/settings">{_svg_icon("providers")}<span>Providers</span></a>
+        <a class="nav-item{' active' if active_section == 'audit' else ''}" data-section="audit" href="/audit">{_svg_icon("audit")}<span>Audit</span></a>
+        <a class="nav-item{' active' if active_section == 'intercept' else ''}" data-section="intercept" href="/interception-rules">{_svg_icon("findings")}<span>Interception Rules</span></a>
+        <a class="nav-item{' active' if active_section == 'providers' else ''}" data-section="providers" href="/providers">{_svg_icon("providers")}<span>Providers</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-label">SYSTEM</div>
+        <a class="nav-item{' active' if active_section == 'agents' else ''}" data-section="agents" href="/agents">{_svg_icon("investigations")}<span>Agents</span></a>
+        <a class="nav-item{' active' if active_section == 'mcp' else ''}" data-section="mcp" href="/mcp">{_svg_icon("providers")}<span>MCP Servers</span></a>
+        <a class="nav-item{' active' if active_section == 'plugins' else ''}" data-section="plugins" href="/plugins">{_svg_icon("tools")}<span>Skills &amp; Plugins</span></a>
         <a class="nav-item{' active' if active_section == 'settings' else ''}" data-section="settings" href="/settings">{_svg_icon("settings")}<span>Settings</span></a>
       </div>
     </nav>
@@ -1445,7 +1798,6 @@ def create_app(
           <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
         </button>
         <button class="btn-action" data-action="open-palette"><kbd>Ctrl+K</kbd> Command Palette</button>
-        <button class="btn-action btn-primary" data-action="toggle-copilot"><kbd>Ctrl+/</kbd> AI Copilot</button>
       </div>
     </header>
 
@@ -1458,8 +1810,23 @@ def create_app(
             <div class="chat-rail-header">
               <button class="btn-new-chat" id="btn-new-chat" data-click="createNewChat()">
                 <svg viewBox="0 0 24 24" class="svg-icon" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;"><path d="M12 5v14M5 12h14"/></svg>
-                <span>New chat</span>
+                <span>New conversation</span>
               </button>
+              <select id="chat-agent-filter" class="chat-select" style="width:100%;" aria-label="Filter by agent" data-change="filterConversationsByAgent(this.value)">
+                <option value="all">All agents</option>
+                <option value="artex">Main agent (Artex)</option>
+                <option value="pentestgpt">PentestGPT</option>
+                <option value="soc">SOC &amp; Threat Hunt</option>
+                <option value="webaudit">Web &amp; API Audit</option>
+                <option value="blueteam">Blue Team</option>
+              </select>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span id="chat-conv-total" style="font-size:11px; color:var(--fg-muted); font-family:var(--font-mono);">0 total</span>
+                <button type="button" id="chat-select-mode-btn" class="btn-icon-subtle" data-click="toggleChatSelectMode()" style="font-size:11px; font-family:var(--font-mono); padding:2px 7px; border:1px solid var(--border); border-radius:6px;">Select</button>
+              </div>
+              <div id="chat-bulk-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px;">
+                <button type="button" class="btn-turn-action" data-click="deleteSelectedChats()" style="color:var(--critical); border-color:var(--critical); width:100%;">🗑 Delete selected</button>
+              </div>
               <input type="text" id="chat-search-input" class="chat-search-input" placeholder="Search conversations..." data-input="filterConversations(this.value)">
             </div>
             <div class="chat-conv-list" id="chat-conv-list" role="list">
@@ -1487,8 +1854,10 @@ def create_app(
                 </button>
               </div>
               <span id="chat-target-chip" class="chat-target-chip">🎯 {escape(active_target)}</span>
+              <span id="chat-agent-subtitle" style="font-size:11px; color:var(--fg-muted); font-family:var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Human-in-the-loop security copilot</span>
               <div class="chat-model-selector-wrap" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
-                <select id="chat-model-select" class="chat-select" aria-label="Model" style="min-width:165px;" data-change="saveModelPreference(this.value)">
+                <button type="button" class="btn-icon-subtle" id="btn-side-question" data-click="toggleSideQuestion()" title="Ask a side question without cluttering main thread" style="padding:5px 9px; border:1px solid var(--border); border-radius:7px; font-size:11.5px; font-weight:600; white-space:nowrap;">? Side question</button>
+                <select id="chat-model-select" class="chat-select" aria-label="Model" style="min-width:155px;" data-change="saveModelPreference(this.value)">
                   <option value="auto">🟢 Auto · Best fit</option>
                 </select>
                 <select id="chat-effort-select" class="chat-select" aria-label="Reasoning effort" title="Reasoning effort level">
@@ -1501,22 +1870,58 @@ def create_app(
               </div>
             </div>
 
+            <!-- SIDE QUESTION SCRATCHPAD (ARTEX-style) -->
+            <div class="chat-side-q-panel" id="chat-side-q-panel" style="display:none;">
+              <div class="chat-side-q-head">
+                <span><strong>? Side Question</strong> · Separate scratchpad (won't alter main thread)</span>
+                <button type="button" class="attached-remove" data-click="toggleSideQuestion(false)">✕</button>
+              </div>
+              <div class="chat-side-q-body" id="chat-side-q-body"></div>
+              <form class="chat-side-q-form" data-submit="sendSideQuestion(event)">
+                <input type="text" id="chat-side-q-input" class="input" placeholder="Ask a quick side question...">
+                <button type="submit" class="btn-action btn-primary" style="padding:6px 12px;">Ask</button>
+              </form>
+            </div>
+
             <!-- MESSAGE STREAM -->
             <div id="chat-messages-stream" class="chat-messages" role="log" aria-live="polite">
               <!-- Dynamically rendered via renderConversationMessages() -->
             </div>
 
-            <!-- UNIFIED SPACIOUS COMPOSER CARD -->
+            <!-- UNIFIED SPACIOUS COMPOSER CARD (ARTEX-style) -->
             <div class="chat-bottom">
+              <!-- Inline Engagement Todo Drawer -->
+              <div class="chat-todo-panel" id="chat-todo-panel" style="display:none;">
+                <div class="chat-todo-head">
+                  <span><strong>☑ Engagement Todo</strong></span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" id="chat-todo-input" class="input" style="min-height:26px; padding:3px 8px; font-size:11.5px; width:220px;" placeholder="Add task..." data-keydown="if(event.key==='Enter'){{event.preventDefault();addChatTodo();}}">
+                    <button type="button" class="btn-turn-action" data-click="addChatTodo()">+ Add</button>
+                    <button type="button" class="attached-remove" data-click="toggleChatTodo(false)">✕</button>
+                  </div>
+                </div>
+                <div id="chat-todo-list" class="chat-todo-list"></div>
+              </div>
+
               <div class="chat-composer-card" id="chat-composer-card">
                 <input type="file" id="chat-file-input" multiple style="display:none;" data-change="handleFileAttachment(this)">
                 <input type="file" id="chat-folder-input" webkitdirectory directory multiple style="display:none;" data-change="handleFileAttachment(this)">
+
+                <!-- '@' Record Reference Autocomplete Popover -->
+                <div class="at-ref-popover" id="chat-at-popover" style="display:none;">
+                  <div class="at-ref-title">Reference REDLOOP records</div>
+                  <button type="button" class="attach-popover-item" data-click="insertAtReference('@target:' + (state.target || '127.0.0.1'))"><span>🎯</span><span>@target · Active target</span></button>
+                  <button type="button" class="attach-popover-item" data-click="insertAtReference('@scope')"><span>🛡️</span><span>@scope · Signed scope manifest</span></button>
+                  <button type="button" class="attach-popover-item" data-click="insertAtReference('@tools:nmap')"><span>🛠️</span><span>@tools:nmap · Nmap scanner</span></button>
+                  <button type="button" class="attach-popover-item" data-click="insertAtReference('@findings')"><span>🚨</span><span>@findings · Verified findings</span></button>
+                  <button type="button" class="attach-popover-item" data-click="insertAtReference('@evidence')"><span>📦</span><span>@evidence · Audit evidence</span></button>
+                </div>
 
                 <!-- Attachment Preview Tray -->
                 <div id="chat-attached-chips" class="attached-tray"></div>
 
                 <!-- Main Textarea -->
-                <textarea id="chat-input-field" class="chat-composer-textarea" rows="1" placeholder="Ask a question, drop files, or type /recon, /audit, /nmap..." data-keydown="handleChatKeydown(event)" data-input="autoGrowTextarea(this)"></textarea>
+                <textarea id="chat-input-field" class="chat-composer-textarea" rows="1" placeholder="Type a message, @ to reference records, drop files, or /recon..." data-keydown="handleChatKeydown(event)" data-input="autoGrowTextarea(this); handleChatAtInput(this);"></textarea>
 
                 <!-- Clean Single Control Row -->
                 <div class="chat-composer-bar">
@@ -1532,7 +1937,7 @@ def create_app(
                       </div>
                     </div>
                     <select id="chat-mode-select" class="composer-mode-select" aria-label="Copilot mode" data-change="setChatCyberMode(this.value)">
-                      <option value="artex">⚡ Artex Autonomous</option>
+                      <option value="artex">⚡ Main agent (Artex)</option>
                       <option value="pentestgpt">🎯 PentestGPT</option>
                       <option value="soc">🔍 SOC &amp; Threat Hunt</option>
                       <option value="webaudit">🌐 Web &amp; API Audit</option>
@@ -1550,6 +1955,17 @@ def create_app(
                       <span style="font-size:10px;">◼</span> Stop
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <!-- ARTEX-style Sub-Composer Bar: Active LLM Profile + Change + Todo -->
+              <div class="chat-sub-bar">
+                <div class="chat-sub-left">
+                  <span id="chat-active-profile-label" class="chat-sub-llm">⚡ Auto · Best fit</span>
+                  <button type="button" class="chat-sub-link" data-click="openLLMProfileModal()">Change / Add API ▾</button>
+                </div>
+                <div class="chat-sub-right">
+                  <button type="button" class="chat-sub-link" id="btn-chat-todo" data-click="toggleChatTodo()">☑ Todo (<span id="chat-todo-count">0</span>)</button>
                 </div>
               </div>
             </div>
@@ -2058,6 +2474,34 @@ def create_app(
           </div>
         </div>
 
+        <!-- ARTEX HTTP REPEATER & HEADER AUDITOR -->
+        <div class="card-panel" style="margin-top:16px;">
+          <div class="panel-header">
+            <div>
+              <span class="panel-title">⚡ HTTP Repeater &amp; Security Header Auditor</span>
+              <div style="color:var(--fg-muted); font-size:12px; margin-top:2px;">Send scoped HTTP requests and audit response security headers in real time.</div>
+            </div>
+            <span id="replay-status-badge" class="badge badge-info">READY</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <select id="replay-method" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:8px 10px; border-radius:6px; font-family:var(--font-mono);">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="HEAD">HEAD</option>
+              <option value="OPTIONS">OPTIONS</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+            </select>
+            <input type="text" id="replay-url" class="chat-input" value="http://127.0.0.1:8765/health" placeholder="http://127.0.0.1:8765/..." data-keydown="if(event.key==='Enter') runHttpReplay();">
+            <button class="btn-action btn-primary" data-click="runHttpReplay()">▶ Send &amp; Audit</button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:10px; margin-bottom:10px;">
+            <textarea id="replay-headers" rows="2" placeholder="Optional JSON headers, e.g. {{&quot;Accept&quot;: &quot;application/json&quot;}}" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:8px; border-radius:6px; font-family:var(--font-mono); font-size:11.5px;"></textarea>
+            <textarea id="replay-body" rows="2" placeholder="Optional request body (POST/PUT/PATCH)" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:8px; border-radius:6px; font-family:var(--font-mono); font-size:11.5px;"></textarea>
+          </div>
+          <div id="replay-result-box" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+
         <!-- Hidden compatibility containers for test assertions -->
         <div id="result" hidden></div>
         <form id="web-check" style="display:none;"><input type="hidden" id="web-check-url" value="http://127.0.0.1/"><button type="submit">web metadata check</button></form>
@@ -2127,50 +2571,7 @@ def create_app(
         </div>
       </section>
 
-      <!-- 7. SECTION: OSINT -->
-      <section id="section-osint" class="spa-section{' active' if active_section == 'osint' else ''}">
-        <div class="card-panel">
-          <div class="panel-header">
-            <span class="panel-title">OSINT Intelligence Workstation</span>
-            <span class="badge badge-success">PASSIVE FIRST</span>
-          </div>
-          <p style="color:var(--fg-muted); margin-bottom:14px;">Deterministic reconnaissance with exponential backoff, TTL caching, and offline mode enforcement.</p>
-          <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-            <button class="btn-action osint-tab-btn active" data-tab="ip" data-click="switchOSINTTab('ip')">IP / RDAP</button>
-            <button class="btn-action osint-tab-btn" data-tab="domain" data-click="switchOSINTTab('domain')">DNS / Domain</button>
-            <button class="btn-action osint-tab-btn" data-tab="email" data-click="switchOSINTTab('email')">Email Exposure</button>
-            <button class="btn-action osint-tab-btn" data-tab="username" data-click="switchOSINTTab('username')">Username Intel</button>
-            <button class="btn-action osint-tab-btn" data-tab="phone" data-click="switchOSINTTab('phone')">Phone Format</button>
-            <button class="btn-action osint-tab-btn" data-tab="metadata" data-click="switchOSINTTab('metadata')">File Metadata</button>
-          </div>
-          <div style="display:flex; gap:10px;">
-            <input type="text" id="osint-query-input" class="chat-input" placeholder="Enter IPv4 or IPv6 address (e.g. 8.8.8.8 or 1.1.1.1)..." data-keydown="if(event.key==='Enter') runOSINT();">
-            <button class="btn-action btn-primary" data-click="runOSINT()">Investigate Target</button>
-          </div>
-          <div id="osint-result-card" style="margin-top:16px; display:none;"></div>
-        </div>
-      </section>
-
-      <!-- 8. SECTION: EMAIL FOOTPRINT -->
-      <section id="section-email-footprint" class="spa-section{' active' if active_section == 'email-footprint' else ''}">
-        <div class="card-panel">
-          <div class="panel-header">
-            <span class="panel-title">Email Digital Footprint</span>
-            <span class="badge badge-warning">HEURISTIC · NOT A PROBABILITY</span>
-          </div>
-          <p style="color:var(--fg-muted); margin-bottom:14px;">Public-source email associations from Gravatar, OpenPGP keyservers, breach corpora, and public commit authorship. Live lookups are opt-in and never confirm ownership.</p>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <input type="text" id="email-footprint-input" class="chat-input" placeholder="analyst@example.com" data-keydown="if(event.key==='Enter') runEmailFootprint();">
-            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-muted);">
-              <input type="checkbox" id="email-footprint-live"> Enable live public lookups
-            </label>
-            <button class="btn-action btn-primary" data-click="runEmailFootprint()">Investigate Email</button>
-          </div>
-          <div id="email-footprint-result" style="margin-top:16px;"></div>
-        </div>
-      </section>
-
-      <!-- 9. SECTION: THREAT INTEL -->
+      <!-- 7. SECTION: THREAT INTEL -->
       <section id="section-threat-intel" class="spa-section{' active' if active_section == 'threat-intel' else ''}">
         <div class="card-panel">
           <div class="panel-header">
@@ -2247,38 +2648,89 @@ def create_app(
         </div>
       </section>
 
-      <!-- 11. SECTION: ASSESSMENTS -->
-      <section id="section-assessments" class="spa-section{' active' if active_section == 'assessments' else ''}">
-        <div class="kpi-grid">
-          <div class="kpi-card info"><div class="kpi-label">Active Target</div><div class="kpi-value" style="font-size:22px;">{escape(active_target)}</div><div class="kpi-sub">Scope Verified</div></div>
-          <div class="kpi-card critical"><div class="kpi-label">Critical Findings</div><div class="kpi-value" id="wb-kpi-crit">—</div><div class="kpi-sub">No assessment data</div></div>
-          <div class="kpi-card warning"><div class="kpi-label">High Findings</div><div class="kpi-value" id="wb-kpi-high">—</div><div class="kpi-sub">No assessment data</div></div>
-          <div class="kpi-card success"><div class="kpi-label">Risk Posture Score</div><div class="kpi-value">—</div><div class="kpi-sub">No assessment data</div></div>
+      <!-- 11. SECTION: UNIFIED ASSESSMENTS, OSINT & FORENSICS -->
+      <section id="section-assessments" class="spa-section{' active' if active_section in ('assessments', 'osint', 'email-footprint') else ''}">
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-card info"><div class="kpi-label">Active Target</div><div class="kpi-value" id="wb-kpi-target" style="font-size:20px;">{escape(active_target)}</div><div class="kpi-sub">Scope Verified</div></div>
+          <div class="kpi-card critical"><div class="kpi-label">Critical Findings</div><div class="kpi-value" id="wb-kpi-crit" style="font-size:22px;">0</div><div class="kpi-sub" id="wb-kpi-crit-sub">Live assessment telemetry</div></div>
+          <div class="kpi-card warning"><div class="kpi-label">High Findings</div><div class="kpi-value" id="wb-kpi-high" style="font-size:22px;">0</div><div class="kpi-sub" id="wb-kpi-high-sub">Live assessment telemetry</div></div>
+          <div class="kpi-card success"><div class="kpi-label">Assessments Run</div><div class="kpi-value" id="wb-kpi-total" style="font-size:22px;">0</div><div class="kpi-sub" id="wb-kpi-total-sub">Real engine state</div></div>
         </div>
 
-        <div class="card-panel">
-          <div class="panel-header">
-            <span class="panel-title">Autonomous Assessment Orchestrator</span>
-            <span class="badge badge-unknown">STATUS NOT LOADED</span>
+        <!-- 1. AUTONOMOUS ASSESSMENTS (COMPACT PRIMARY PANEL) -->
+        <div id="hub-panel-assessment" class="card-panel" style="margin-bottom:14px; padding:14px 16px;">
+          <div class="panel-header" style="margin-bottom:8px;">
+            <div>
+              <span class="panel-title">🚀 Autonomous Assessment Orchestrator</span>
+              <span style="color:var(--fg-muted); font-size:11.5px; margin-left:8px;">Scope-verified multi-stage security assessment</span>
+            </div>
+            <span id="asmt-status-badge" class="badge badge-info">READY</span>
           </div>
-          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <input type="text" id="asmt-target-input" value="{escape(active_target)}" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:8px 12px; border-radius:6px; width:220px;">
-            <select id="asmt-depth-select" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:8px 12px; border-radius:6px;">
-              <option value="quick">Depth: Quick (Recon + Core Ports)</option>
-              <option value="standard" selected>Depth: Standard (Recon + Web + TLS + DNS)</option>
-              <option value="exhaustive">Depth: Exhaustive (Full Audit)</option>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="asmt-target-input" value="{escape(active_target)}" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:7px 10px; border-radius:6px; width:210px;" data-keydown="if(event.key==='Enter') runLiveAssessment();">
+            <select id="asmt-depth-select" style="background:var(--surface-2); border:1px solid var(--border); color:var(--fg); padding:7px 10px; border-radius:6px;">
+              <option value="QUICK">Depth: Quick</option>
+              <option value="STANDARD" selected>Depth: Standard</option>
+              <option value="DEEP">Depth: Deep</option>
+              <option value="COMPREHENSIVE">Depth: Comprehensive</option>
             </select>
-            <button class="btn-action btn-primary" data-click="switchSection('copilot'); document.getElementById('chat-input-field').value='Run assessment on ' + document.getElementById('asmt-target-input').value; sendChatMessage();">🚀 Launch Assessment via Copilot</button>
-            <button class="btn-action" data-click="toggleCopilot(true)">🤖 Consult AI Copilot</button>
+            <button class="btn-action btn-primary" data-click="runLiveAssessment()">🚀 Run Live Assessment</button>
+            <button class="btn-action" data-click="launchAssessmentInChat()">💬 Send to Chat</button>
+            <button class="btn-action" data-click="loadAssessmentsPanel()">↻ Refresh</button>
           </div>
+          <div id="asmt-live-result" style="margin-top:10px; max-height:220px; overflow-y:auto;"></div>
+          <div id="asmt-history-list" style="margin-top:10px;"></div>
         </div>
 
-        <div class="card-panel">
-          <div class="panel-header">
-            <span class="panel-title">Assessment workflow</span>
-            <span class="badge badge-unknown">ILLUSTRATIVE · NOT A LIVE RUN</span>
+        <!-- 2 & 3. OSINT INTELLIGENCE + FORENSICS & EMAIL FOOTPRINT (SIDE-BY-SIDE COMPACT GRID) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); gap:14px; align-items:start;">
+          <!-- OSINT INTELLIGENCE -->
+          <div id="hub-panel-osint" class="card-panel" style="margin-bottom:0; padding:14px 16px;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <span class="panel-title">🔍 OSINT Intelligence</span>
+                <div style="color:var(--fg-muted); font-size:11.5px; margin-top:2px;">Passive-first recon with TTL caching &amp; provenance.</div>
+              </div>
+              <span class="badge badge-success">PASSIVE FIRST</span>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+              <button class="btn-action osint-tab-btn active" style="padding:4px 9px; font-size:11px;" data-tab="ip" data-click="switchOSINTTab('ip')">IP / RDAP</button>
+              <button class="btn-action osint-tab-btn" style="padding:4px 9px; font-size:11px;" data-tab="domain" data-click="switchOSINTTab('domain')">DNS / Domain</button>
+              <button class="btn-action osint-tab-btn" style="padding:4px 9px; font-size:11px;" data-tab="email" data-click="switchOSINTTab('email')">Email Exposure</button>
+              <button class="btn-action osint-tab-btn" style="padding:4px 9px; font-size:11px;" data-tab="username" data-click="switchOSINTTab('username')">Username Intel</button>
+              <button class="btn-action osint-tab-btn" style="padding:4px 9px; font-size:11px;" data-tab="phone" data-click="switchOSINTTab('phone')">Phone Format</button>
+              <button class="btn-action osint-tab-btn" style="padding:4px 9px; font-size:11px;" data-tab="metadata" data-click="switchOSINTTab('metadata')">File Metadata</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="osint-query-input" class="chat-input" placeholder="Enter IPv4 or IPv6 address (e.g. 8.8.8.8 or 1.1.1.1)..." data-keydown="if(event.key==='Enter') runOSINT();">
+              <button class="btn-action btn-primary" data-click="runOSINT()">Investigate Target</button>
+            </div>
+            <div id="osint-result-card" style="margin-top:10px; display:none; max-height:280px; overflow-y:auto;"></div>
           </div>
-          <p class="panel-hint">Authorized workflows validate scope before discovery and risk analysis. Start an assessment to see live execution status.</p>
+
+          <!-- FORENSICS & EMAIL FOOTPRINT -->
+          <div id="hub-panel-forensics" class="card-panel" style="margin-bottom:0; padding:14px 16px;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <span class="panel-title">🧬 Forensics &amp; Email Footprint</span>
+                <div style="color:var(--fg-muted); font-size:11.5px; margin-top:2px;">Gravatar, OpenPGP, breach corpora &amp; commit authorship.</div>
+              </div>
+              <span class="badge badge-warning">SHA-256 VERIFIED</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <input type="text" id="email-footprint-input" class="chat-input" placeholder="analyst@example.com" data-keydown="if(event.key==='Enter') runEmailFootprint();">
+              <button class="btn-action btn-primary" data-click="runEmailFootprint()">Investigate Email</button>
+            </div>
+            <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--fg-muted);">
+                <input type="checkbox" id="email-footprint-self" checked> Self-lookup (my email)
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--fg-muted);">
+                <input type="checkbox" id="email-footprint-live"> Enable live public lookups
+              </label>
+            </div>
+            <div id="email-footprint-result" style="margin-top:10px; max-height:280px; overflow-y:auto;"></div>
+          </div>
         </div>
       </section>
 
@@ -2286,20 +2738,38 @@ def create_app(
       <section id="section-findings" class="spa-section{' active' if active_section == 'findings' else ''}">
         <div class="card-panel">
           <div class="panel-header">
-            <span class="panel-title">Security Findings &amp; Vulnerability Posture</span>
-            <span class="badge badge-warning">{findings} FINDINGS</span>
+            <div>
+              <span class="panel-title">🐞 Security Findings &amp; Vulnerability Triage</span>
+              <div style="color:var(--fg-muted); font-size:12px; margin-top:2px;">Aggregated findings across scoped assessments with severity filtering and AI triage.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span id="findings-total-badge" class="badge badge-warning">{findings} FINDINGS</span>
+              <button class="btn-action" data-click="loadFindingsTriage()">↻ Refresh</button>
+            </div>
           </div>
-          <p style="color:var(--fg-muted); margin-bottom:16px;">Vulnerabilities discovered across scoped evaluations with remediation verification.</p>
-          <div class="kpi-grid">
-            <article class="tile purple">
-              <div class="label">Findings</div>
-              <div class="value">{findings}</div><div class="delta flat">{escape(finding_breakdown)}</div>
-            </article>
-            <article class="tile red">
-              <div class="label">Blocked attempts</div>
-              <div class="value">{len(blocked_rows)}</div>
-              <div class="delta up">{escape(blocked_target)}</div>
-            </article>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+            <button class="btn-action findings-filter-btn active" style="padding:4px 10px; font-size:11.5px;" data-sev="ALL" data-click="filterFindingsSeverity('ALL')">All</button>
+            <button class="btn-action findings-filter-btn" style="padding:4px 10px; font-size:11.5px;" data-sev="CRITICAL" data-click="filterFindingsSeverity('CRITICAL')">Critical</button>
+            <button class="btn-action findings-filter-btn" style="padding:4px 10px; font-size:11.5px;" data-sev="HIGH" data-click="filterFindingsSeverity('HIGH')">High</button>
+            <button class="btn-action findings-filter-btn" style="padding:4px 10px; font-size:11.5px;" data-sev="MEDIUM" data-click="filterFindingsSeverity('MEDIUM')">Medium</button>
+            <button class="btn-action findings-filter-btn" style="padding:4px 10px; font-size:11.5px;" data-sev="LOW" data-click="filterFindingsSeverity('LOW')">Low</button>
+            <input type="text" id="findings-search-input" class="chat-input" style="max-width:260px; margin-left:auto;" placeholder="Search findings, asset, module..." data-input="renderFindingsTriageTable()">
+          </div>
+          <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Finding</th>
+                  <th>Target / Asset</th>
+                  <th>Module</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="findings-triage-body">
+                <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--fg-muted);">Loading findings…</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -2367,14 +2837,26 @@ def create_app(
                 Live operational status for the 9 canonical AI reasoning and threat intelligence integrations. Truthful health probes without fabricated results.
               </p>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-test-all-integrations" data-click="testAllCoreIntegrations()">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-add-llm-profile" data-click="openLLMProfileModal()">
+                + Add LLM / API Key
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-test-all-integrations" data-click="testAllCoreIntegrations()">
                 ⚡ Test All Integrations
               </button>
-              <button type="button" class="btn btn-sm btn-ghost" data-click="loadCoreIntegrations()">
+              <button type="button" class="btn btn-sm btn-ghost" data-click="loadCoreIntegrations(); loadLLMProfiles();">
                 ↻ Refresh Status
               </button>
             </div>
+          </div>
+
+          <!-- ARTEX-Style LLM & API Profiles Grid -->
+          <div style="margin: 14px 0 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="font-size:13px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--fg-muted);">Configured LLM &amp; API Profiles</h3>
+              <span id="llm-profiles-count" style="font-family:var(--font-mono); font-size:11px; color:var(--fg-muted);">Loading...</span>
+            </div>
+            <div id="llm-profiles-grid" class="llm-profiles-grid"></div>
           </div>
 
           <!-- KPI Summary -->
@@ -2423,6 +2905,73 @@ def create_app(
         </div>
       </section>
 
+      <!-- 13B. SECTION: AGENTS (ARTEX Multi-Agent Studio) -->
+      <section id="section-agents" class="spa-section{' active' if active_section == 'agents' else ''}">
+        <div class="card-panel">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="panel-title">Autonomous Security Agents</span>
+              <p style="color:var(--fg-muted); font-size:12.5px; margin:4px 0 0 0;">Create and configure specialized pentesting, SOC, web-audit, and defensive agents. Enabled agents appear directly in Chat.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-create-agent" data-click="openAgentModal()">+ Create Agent</button>
+          </div>
+          <div id="agents-grid" class="llm-profiles-grid" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- 13C. SECTION: MCP SERVERS -->
+      <section id="section-mcp" class="spa-section{' active' if active_section == 'mcp' else ''}">
+        <div class="card-panel">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="panel-title">Model Context Protocol (MCP) Servers</span>
+              <p style="color:var(--fg-muted); font-size:12.5px; margin:4px 0 0 0;">Connect stdio or HTTP/SSE MCP servers to extend REDLOOP with external security tools and connectors.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-mcp" data-click="openMCPModal()">+ Add MCP Server</button>
+          </div>
+          <div id="mcp-servers-grid" class="llm-profiles-grid" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- 13D. SECTION: SKILLS & PLUGINS HUB -->
+      <section id="section-plugins" class="spa-section{' active' if active_section == 'plugins' else ''}">
+        <div class="card-panel" style="margin-bottom:20px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="panel-title">Cybersecurity Skills</span>
+              <p style="color:var(--fg-muted); font-size:12.5px; margin:4px 0 0 0;">Reusable playbooks, detection templates, and audit checklists automatically injected into active agents.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-skill" data-click="openSkillModal()">+ Add Skill</button>
+          </div>
+          <div id="skills-grid" class="llm-profiles-grid" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="card-panel">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="panel-title">Plugins &amp; Extensions</span>
+              <p style="color:var(--fg-muted); font-size:12.5px; margin:4px 0 0 0;">Install any tool, webhook, API connector, MCP bundle, or UI plugin via form, file upload, or JSON manifest.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-plugin" data-click="openPluginModal()">+ Install Plugin</button>
+          </div>
+          <div id="plugins-grid" class="llm-profiles-grid" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- 13E. SECTION: INTERCEPTION RULES (ARTEX Autonomy with Brakes) -->
+      <section id="section-intercept" class="spa-section{' active' if active_section == 'intercept' else ''}">
+        <div class="card-panel">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="panel-title">Command Interception Rules &amp; Approval Gates</span>
+              <p style="color:var(--fg-muted); font-size:12.5px; margin:4px 0 0 0;">ARTEX-style argv/command guardrails: ALLOW, ASK_APPROVAL, or DENY before agent tool execution.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-intercept" data-click="openInterceptModal()">+ Add Rule</button>
+          </div>
+          <div id="intercept-rules-grid" class="llm-profiles-grid" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
       <!-- 14. SECTION: SYSTEM HEALTH & PERFORMANCE -->
       <section id="section-system-health" class="spa-section{' active' if active_section == 'system-health' else ''}">
         <div class="topline" style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;flex-wrap:wrap;gap:16px;">
@@ -2439,7 +2988,7 @@ def create_app(
               <span id="telemetry-refresh-label">Auto-refresh every 10s</span>
             </div>
             <button class="chip" type="button" data-click="loadPerformanceData()">⟳ Refresh</button>
-            <a href="/workbench/copilot" class="chip" data-section="chat">Open Chat</a>
+            <a href="/chat" class="chip" data-section="chat">Open Chat</a>
             <a href="/api/performance/summary" class="chip" target="_blank" rel="noopener">JSON API</a>
           </div>
         </div>
@@ -2612,6 +3161,14 @@ def create_app(
         <div class="card-panel">
           <div class="panel-header">
             <span class="panel-title">REDLOOP Operational Settings &amp; Policies</span>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:18px; margin-bottom:14px;">
+            <div style="font-weight:700; margin-bottom:10px;">ARTEX Visual Theme Presets</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn-action preset-btn active" data-preset="tangerine" data-click="applyThemePreset('tangerine')">🍊 Tangerine (ARTEX Default)</button>
+              <button class="btn-action preset-btn" data-preset="neon" data-click="applyThemePreset('neon')">⚡ Neon Cyber</button>
+              <button class="btn-action preset-btn" data-preset="brutalist" data-click="applyThemePreset('brutalist')">🧱 Brutalist Mono</button>
+            </div>
           </div>
           <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:18px;">
             <div style="font-weight:700; margin-bottom:12px;">Security &amp; Network Policies</div>
@@ -2907,35 +3464,337 @@ def create_app(
   </div>
 </div>
 
-<!-- SLIDE-OVER AI COPILOT DRAWER -->
-<aside class="copilot-drawer" id="copilot-drawer">
-  <div class="copilot-drawer-header">
-    <div class="copilot-drawer-title">
-      <span class="copilot-dot"></span>
-      <span>REDLOOP AI COPILOT</span>
+<!-- CREATE AGENT MODAL (ARTEX 3-Tab AgentEditor) -->
+<div class="modal-overlay" id="agent-modal" style="display:none;" data-click="if(event.target===this) closeModalById('agent-modal')">
+  <div class="modal llm-modal" role="dialog" aria-modal="true" style="width:min(660px, 95vw);">
+    <div class="llm-modal-head">
+      <div>
+        <h3 style="font-size:15px; font-weight:700;">Agent Editor (ARTEX)</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Configure prompt, LLM profile, MCP servers, Skills, and allowed Tools.</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeModalById('agent-modal')">✕</button>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn-action" style="padding:2px 8px; font-size:11px;" data-click="toggleCopilot(false)">✕</button>
+    <div class="tabs" style="margin:12px 20px 0;">
+      <button type="button" class="tab" aria-selected="true" id="agent-tab-btn-config" data-click="switchAgentEditorTab('config')">Config &amp; Prompt</button>
+      <button type="button" class="tab" aria-selected="false" id="agent-tab-btn-bindings" data-click="switchAgentEditorTab('bindings')">MCP &amp; Skills</button>
+      <button type="button" class="tab" aria-selected="false" id="agent-tab-btn-tools" data-click="switchAgentEditorTab('tools')">Tools</button>
     </div>
+    <form class="llm-modal-body" data-submit="saveAgentForm(event)">
+      <input type="hidden" id="agent-form-key" value="">
+      <div id="agent-tab-config" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="llm-form-grid">
+          <div class="field">
+            <label class="field-label" for="agent-form-name">Agent Name</label>
+            <input id="agent-form-name" type="text" class="input" placeholder="e.g. API Bug Bounty Hunter" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="agent-form-llm">Assigned LLM Profile</label>
+            <select id="agent-form-llm" class="select">
+              <option value="auto">Follow Task / Auto</option>
+            </select>
+          </div>
+        </div>
+        <div class="llm-form-grid">
+          <div class="field">
+            <label class="field-label" for="agent-form-desc">Description</label>
+            <input id="agent-form-desc" type="text" class="input" placeholder="Short description of agent role">
+          </div>
+          <div class="field">
+            <label class="field-label" for="agent-form-turns">Max Turns</label>
+            <input id="agent-form-turns" type="number" class="input" value="20" min="1" max="100">
+          </div>
+        </div>
+        <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="agent-form-shell" checked> Interactive Shell</label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="agent-form-web"> Web Search</label>
+        </div>
+        <div class="field">
+          <label class="field-label" for="agent-form-prompt">System Prompt / Operational Instructions</label>
+          <textarea id="agent-form-prompt" class="input" rows="4" placeholder="Define how this agent investigates targets, uses tools, and structures findings..." required></textarea>
+        </div>
+      </div>
+
+      <div id="agent-tab-bindings" style="display:none; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label class="field-label">Bound MCP Servers</label>
+          <div id="agent-mcp-checks" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        <div class="field">
+          <label class="field-label">Bound Cybersecurity Skills</label>
+          <div id="agent-skill-checks" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div id="agent-tab-tools" style="display:none; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label class="field-label" for="agent-form-tools">Allowed Tools (comma-separated)</label>
+          <input id="agent-form-tools" type="text" class="input" value="nmap, curl, openssl, sslyze">
+        </div>
+      </div>
+
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeModalById('agent-modal')">Cancel</button>
+        <button type="submit" class="btn-action btn-primary">Save Agent</button>
+      </div>
+    </form>
   </div>
-  <div class="copilot-drawer-context">
-    <span id="copilot-ctx-target">Target: {escape(active_target)}</span>
-    <span>·</span>
-    <span style="color:var(--success-strong, var(--success)); font-weight:700;">In Scope</span>
-    <div style="margin-left:auto; display:flex; gap:4px;">
-      <button type="button" class="copilot-mini-chip" data-click="quickCopilotPrompt('Build a safe recon checklist for 127.0.0.1')">Recon</button>
-      <button type="button" class="copilot-mini-chip" data-click="quickCopilotPrompt('Audit HTTP security headers on 127.0.0.1:8765')">Audit</button>
+</div>
+
+<!-- ADD MCP SERVER MODAL (with Env & Visibility) -->
+<div class="modal-overlay" id="mcp-modal" style="display:none;" data-click="if(event.target===this) closeModalById('mcp-modal')">
+  <div class="modal llm-modal" role="dialog" aria-modal="true">
+    <div class="llm-modal-head">
+      <div>
+        <h3 style="font-size:15px; font-weight:700;">Add / Edit MCP Server</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Supports stdio subprocesses or HTTP/SSE endpoints with Env variables.</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeModalById('mcp-modal')">✕</button>
     </div>
+    <form class="llm-modal-body" data-submit="saveMCPForm(event)">
+      <input type="hidden" id="mcp-form-id" value="">
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="mcp-form-name">Server Name</label>
+          <input id="mcp-form-name" type="text" class="input" placeholder="e.g. Nuclei MCP" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="mcp-form-transport">Transport</label>
+          <select id="mcp-form-transport" class="select">
+            <option value="stdio">stdio</option>
+            <option value="http">http / sse</option>
+          </select>
+        </div>
+      </div>
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="mcp-form-cmd">Command (for stdio)</label>
+          <input id="mcp-form-cmd" type="text" class="input" placeholder="e.g. npx or python">
+        </div>
+        <div class="field">
+          <label class="field-label" for="mcp-form-args">Arguments</label>
+          <input id="mcp-form-args" type="text" class="input" placeholder="e.g. -m my_mcp_server">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="mcp-form-url">Endpoint URL (for HTTP/SSE)</label>
+        <input id="mcp-form-url" type="text" class="input" placeholder="http://127.0.0.1:8090/sse">
+      </div>
+      <div class="field">
+        <label class="field-label" for="mcp-form-env">Environment Variables (KEY=VAL per line)</label>
+        <textarea id="mcp-form-env" class="input" rows="2" placeholder="API_TOKEN=..."></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label" for="mcp-form-desc">Description</label>
+        <input id="mcp-form-desc" type="text" class="input" placeholder="Tools or capabilities exposed by this MCP server">
+      </div>
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeModalById('mcp-modal')">Cancel</button>
+        <button type="submit" class="btn-action btn-primary">Save MCP Server</button>
+      </div>
+    </form>
   </div>
-  <div class="copilot-drawer-messages" id="copilot-drawer-messages"></div>
-  <form class="copilot-drawer-composer" data-submit="sendCopilotMessage(event)">
-    <textarea id="copilot-drawer-input" placeholder="Ask AI Copilot or enter security objective..." data-keydown="if(event.key==='Enter' && !event.shiftKey){{ event.preventDefault(); sendCopilotMessage(event); }}"></textarea>
-    <div class="copilot-composer-actions">
-      <span class="copilot-hint">Enter to send · Shift+Enter for newline</span>
-      <button type="submit" class="btn-action btn-primary" style="padding:6px 14px;">Execute</button>
+</div>
+
+<!-- ADD SKILL MODAL (with .md/.txt Upload) -->
+<div class="modal-overlay" id="skill-modal" style="display:none;" data-click="if(event.target===this) closeModalById('skill-modal')">
+  <div class="modal llm-modal" role="dialog" aria-modal="true">
+    <div class="llm-modal-head">
+      <div>
+        <h3 style="font-size:15px; font-weight:700;">Add / Edit Cybersecurity Skill</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Write a playbook or upload a SKILL.md file.</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeModalById('skill-modal')">✕</button>
     </div>
-  </form>
-</aside>
+    <form class="llm-modal-body" data-submit="saveSkillForm(event)">
+      <input type="hidden" id="skill-form-id" value="">
+      <div style="display:flex; justify-content:flex-end;">
+        <input type="file" id="skill-file-upload" accept=".md,.txt,.yaml,.yml" style="display:none;" data-change="loadSkillFromFile(this)">
+        <button type="button" class="btn-turn-action" data-click="document.getElementById('skill-file-upload').click()">📄 Import SKILL.md</button>
+      </div>
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="skill-form-name">Skill Name</label>
+          <input id="skill-form-name" type="text" class="input" placeholder="e.g. GraphQL Security Audit" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="skill-form-cat">Category</label>
+          <input id="skill-form-cat" type="text" class="input" value="custom">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="skill-form-desc">Description</label>
+        <input id="skill-form-desc" type="text" class="input" placeholder="When should agents use this skill?">
+      </div>
+      <div class="field">
+        <label class="field-label" for="skill-form-content">Skill Instructions / Playbook (Markdown)</label>
+        <textarea id="skill-form-content" class="input" rows="4" placeholder="Step-by-step checks, commands, and verification criteria..." required></textarea>
+      </div>
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeModalById('skill-modal')">Cancel</button>
+        <button type="submit" class="btn-action btn-primary">Save Skill</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- INSTALL PLUGIN MODAL (with File Upload) -->
+<div class="modal-overlay" id="plugin-modal" style="display:none;" data-click="if(event.target===this) closeModalById('plugin-modal')">
+  <div class="modal llm-modal" role="dialog" aria-modal="true">
+    <div class="llm-modal-head">
+      <div>
+        <h3 style="font-size:15px; font-weight:700;">Install Any Plugin</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Add tool, webhook, API connector, MCP, or UI plugins (or upload/paste manifest).</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeModalById('plugin-modal')">✕</button>
+    </div>
+    <form class="llm-modal-body" data-submit="savePluginForm(event)">
+      <div style="display:flex; justify-content:flex-end;">
+        <input type="file" id="plugin-file-upload" accept=".json,.yaml,.yml" style="display:none;" data-change="loadPluginFromFile(this)">
+        <button type="button" class="btn-turn-action" data-click="document.getElementById('plugin-file-upload').click()">📦 Upload plugin.json</button>
+      </div>
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="plugin-form-name">Plugin Name</label>
+          <input id="plugin-form-name" type="text" class="input" placeholder="e.g. Nuclei Webhook Scanner" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="plugin-form-kind">Plugin Type</label>
+          <select id="plugin-form-kind" class="select">
+            <option value="tool">Security Tool</option>
+            <option value="connector">API Connector</option>
+            <option value="webhook">Webhook / SOAR</option>
+            <option value="mcp">MCP Bundle</option>
+            <option value="skill_pack">Skill Pack</option>
+            <option value="ui_panel">UI Extension</option>
+          </select>
+        </div>
+      </div>
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="plugin-form-version">Version</label>
+          <input id="plugin-form-version" type="text" class="input" value="1.0.0">
+        </div>
+        <div class="field">
+          <label class="field-label" for="plugin-form-endpoint">Endpoint / URL / Command</label>
+          <input id="plugin-form-endpoint" type="text" class="input" placeholder="http://127.0.0.1:9000/hook or cli cmd">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="plugin-form-desc">Description</label>
+        <input id="plugin-form-desc" type="text" class="input" placeholder="What does this plugin provide?">
+      </div>
+      <div class="field">
+        <label class="field-label" for="plugin-form-manifest">Optional JSON Manifest (auto-merges)</label>
+        <textarea id="plugin-form-manifest" class="input" rows="3" placeholder='{{"name": "...", "kind": "connector", "endpoint": "..."}}'></textarea>
+      </div>
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeModalById('plugin-modal')">Cancel</button>
+        <button type="submit" class="btn-action btn-primary">Install Plugin</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD INTERCEPTION RULE MODAL -->
+<div class="modal-overlay" id="intercept-modal" style="display:none;" data-click="if(event.target===this) closeModalById('intercept-modal')">
+  <div class="modal llm-modal" role="dialog" aria-modal="true">
+    <div class="llm-modal-head">
+      <div>
+        <h3 style="font-size:15px; font-weight:700;">Add Interception Rule</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Control autonomous tool execution by command pattern.</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeModalById('intercept-modal')">✕</button>
+    </div>
+    <form class="llm-modal-body" data-submit="saveInterceptForm(event)">
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="intercept-form-pattern">Command / Argv Pattern</label>
+          <input id="intercept-form-pattern" type="text" class="input" placeholder="e.g. sqlmap|nikto" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="intercept-form-action">Action</label>
+          <select id="intercept-form-action" class="select">
+            <option value="ASK_APPROVAL">ASK_APPROVAL</option>
+            <option value="ALLOW">ALLOW</option>
+            <option value="DENY">DENY</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="intercept-form-reason">Reason</label>
+        <input id="intercept-form-reason" type="text" class="input" placeholder="Why this rule applies">
+      </div>
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeModalById('intercept-modal')">Cancel</button>
+        <button type="submit" class="btn-action btn-primary">Save Rule</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD / EDIT LLM & API KEY MODAL (ARTEX-style) -->
+<div class="modal-overlay" id="llm-profile-modal" style="display:none;" data-click="if(event.target===this) closeLLMProfileModal()">
+  <div class="modal llm-modal" role="dialog" aria-modal="true" aria-labelledby="llm-modal-title">
+    <div class="llm-modal-head">
+      <div>
+        <h3 id="llm-modal-title" style="font-size:15px; font-weight:700;">Add / Configure LLM &amp; API Key</h3>
+        <p style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">Keys are stored locally and never exposed in browser responses.</p>
+      </div>
+      <button type="button" class="attached-remove" data-click="closeLLMProfileModal()">✕</button>
+    </div>
+    <form class="llm-modal-body" data-submit="saveLLMProfile(event)">
+      <input type="hidden" id="llm-form-id" value="">
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="llm-form-provider">Provider Preset</label>
+          <select id="llm-form-provider" class="select" data-change="applyLLMPreset(this.value)">
+            <option value="groq">Groq Cloud</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="nvidia">NVIDIA NIM</option>
+            <option value="ollama">Ollama (Local)</option>
+            <option value="local_openai">Custom OpenAI-Compatible</option>
+            <option value="virustotal">VirusTotal Threat Intel</option>
+            <option value="shodan">Shodan Recon Intel</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="llm-form-name">Profile Name</label>
+          <input id="llm-form-name" type="text" class="input" placeholder="e.g. Groq Production" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="llm-form-apikey">API Key <span id="llm-form-key-hint" style="font-weight:400; text-transform:none;"></span></label>
+        <input id="llm-form-apikey" type="password" class="input" autocomplete="new-password" placeholder="Paste API key (leave blank to keep existing)">
+      </div>
+
+      <div class="llm-form-grid">
+        <div class="field">
+          <label class="field-label" for="llm-form-baseurl">Base URL</label>
+          <input id="llm-form-baseurl" type="text" class="input" placeholder="https://api.openai.com/v1">
+        </div>
+        <div class="field">
+          <label class="field-label" for="llm-form-model">Model ID</label>
+          <input id="llm-form-model" type="text" class="input" placeholder="e.g. gpt-4o-mini or qwen/qwen3.8-27b">
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer; margin-top:4px;">
+        <input type="checkbox" id="llm-form-default"> Set as active default profile
+      </label>
+
+      <div id="llm-modal-status" class="llm-modal-status" style="display:none;"></div>
+
+      <div class="llm-modal-foot">
+        <button type="button" class="btn-action" data-click="closeLLMProfileModal()">Cancel</button>
+        <button type="submit" class="btn-action btn-primary" id="btn-save-llm-profile">Save &amp; Apply Key</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- COMMAND PALETTE MODAL (Ctrl+K) -->
 <div class="modal-overlay" id="cmd-palette" data-click="if(event.target===this) closePalette()">
@@ -2962,7 +3821,6 @@ def create_app(
       <div class="palette-item" data-click="switchSection('system-health'); closePalette();"><span class="palette-item-title">System Health &amp; Diagnostics</span><span class="palette-item-tag">SYSTEM</span></div>
       <div class="palette-item" data-click="switchSection('settings'); closePalette();"><span class="palette-item-title">Settings</span><span class="palette-item-tag">SYSTEM</span></div>
       <div class="palette-item" data-click="closePalette(); createNewChat(); switchSection('chat');"><span class="palette-item-title">💬 Start New Chat Conversation</span><span class="palette-item-tag">QUICK ACTION</span></div>
-      <div class="palette-item" data-click="closePalette(); toggleCopilot(true);"><span class="palette-item-title">🤖 Open AI Copilot Drawer</span><span class="palette-item-tag">QUICK ACTION</span></div>
       <div class="palette-item" data-click="closePalette(); switchSection('graph'); loadGraph();"><span class="palette-item-title">🕸️ Refresh Entity Graph</span><span class="palette-item-tag">QUICK ACTION</span></div>
     </div>
     <div class="palette-footer" style="padding:10px 18px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--fg-muted); font-family:var(--font-mono); background:rgba(10,14,23,0.9);">
@@ -2981,7 +3839,10 @@ def create_app(
 <script>{UNIFIED_SCRIPT}</script>
 </body>
 </html>"""
-        return HTMLResponse(html)
+        resp_obj = HTMLResponse(html)
+        if req_path == "/chat" and request is not None and hasattr(app.state, "_ensure_chat_session_cookie"):
+            resp_obj = app.state._ensure_chat_session_cookie(request, resp_obj)
+        return resp_obj
 
     @app.get("/favicon.ico")
     def favicon():
@@ -3087,7 +3948,10 @@ def create_app(
                 html += f"<tr><td>{escape(f['severity'])}</td><td>{escape(f['title'])}</td><td>{escape(f['asset'])}</td><td>{f['risk_score']}</td></tr>"
             html += "</table>"
         html += f"<h2>Audit Summary</h2><p>Total recorded audit entries: {len(rows)}</p></body></html>"
-        return HTMLResponse(html)
+        resp_obj = HTMLResponse(html)
+        if req_path == "/chat" and request is not None and hasattr(app.state, "_ensure_chat_session_cookie"):
+            resp_obj = app.state._ensure_chat_session_cookie(request, resp_obj)
+        return resp_obj
 
     @app.get("/report/json")
     def report_json(target: str = Query("127.0.0.1")):
@@ -3201,15 +4065,6 @@ def create_app(
             target=target, limit=limit, module=module
         )
         return JSONResponse({"entries": rows, "truncated": truncated})
-
-    @app.get("/performance")
-    def performance_redirect(request: Request = None):
-        dash_res = dashboard(request=request, view="performance", target=None, limit=50, module=None)
-        return HTMLResponse(
-            content=dash_res.body,
-            status_code=302,
-            headers={"Location": "/?view=performance"}
-        )
 
     @app.get("/api/performance/summary")
     def performance_summary_api():

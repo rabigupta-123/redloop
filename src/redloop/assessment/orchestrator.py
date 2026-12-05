@@ -3290,13 +3290,29 @@ class TaskOrchestrator:
             Provider.APINEX: "default",
         }
 
-        # Step 1: Local Ollama (qwen3:8b)
-        if preferred_provider != LOCAL_PROVIDER and LOCAL_PROVIDER not in [c[0] for c in chain]:
-            chain.append((LOCAL_PROVIDER, LOCAL_MODEL, True if preferred_provider else False))
+        # On severely memory-constrained hosts (< 2.0 GB free RAM) in auto mode,
+        # prioritize fast configured cloud providers before local Ollama to avoid 7s+ swap/load stalls.
+        prefer_cloud_first = False
+        if preferred_provider is None and any(
+            p in configured_provs for p in (Provider.GROQ, Provider.OPENROUTER, Provider.GEMINI)
+        ):
+            try:
+                from redloop.llm import get_system_ram_gb
+
+                _, avail_gb = get_system_ram_gb()
+                if avail_gb < 2.0:
+                    prefer_cloud_first = True
+            except Exception:
+                pass
+
+        if not prefer_cloud_first:
+            # Step 1: Local Ollama (qwen3:8b)
+            if preferred_provider != LOCAL_PROVIDER and LOCAL_PROVIDER not in [c[0] for c in chain]:
+                chain.append((LOCAL_PROVIDER, LOCAL_MODEL, True if preferred_provider else False))
 
         # Step 2: Groq
         if Provider.GROQ in configured_provs and preferred_provider != Provider.GROQ and Provider.GROQ not in [c[0] for c in chain]:
-            chain.append((Provider.GROQ, DEFAULT_MODELS[Provider.GROQ], True if preferred_provider else False))
+            chain.append((Provider.GROQ, DEFAULT_MODELS[Provider.GROQ], True if (preferred_provider or not prefer_cloud_first) else False))
 
         # Step 3: OpenRouter
         if Provider.OPENROUTER in configured_provs and preferred_provider != Provider.OPENROUTER and Provider.OPENROUTER not in [c[0] for c in chain]:
@@ -3306,6 +3322,9 @@ class TaskOrchestrator:
         for extra_p in (Provider.NVIDIA, Provider.GEMINI, Provider.APINEX):
             if extra_p in configured_provs and extra_p != preferred_provider and extra_p not in [c[0] for c in chain]:
                 chain.append((extra_p, DEFAULT_MODELS.get(extra_p), True))
+
+        if prefer_cloud_first and LOCAL_PROVIDER not in [c[0] for c in chain]:
+            chain.append((LOCAL_PROVIDER, LOCAL_MODEL, True))
 
         call_kwargs: dict[str, Any] = {}
         if effort_choice and effort_choice != "auto":
@@ -3536,17 +3555,41 @@ class TaskOrchestrator:
         history: list[dict[str, Any]] | None = None,
         attachment_context: str = "",
     ) -> dict[str, Any]:
-        """Perform high-reasoning cybersecurity LLM completion with PentAGI intelligence and failover."""
+        """Perform high-reasoning cybersecurity LLM completion with ARTEX agent persona, active skills, and failover."""
+        task_meta = getattr(task, "inputs", None) or getattr(task, "context", None) or {}
+        if not isinstance(task_meta, dict):
+            task_meta = {}
+        agent_key = str(
+            task_meta.get("cyber_mode")
+            or task_meta.get("agent_key")
+            or "artex"
+        ).strip().lower()
+        agent_guidance = ""
+        skills_guidance = ""
+        try:
+            from redloop.extensions import ExtensionsStore
+
+            ext = ExtensionsStore()
+            agent_cfg = ext.get_agent(agent_key) or ext.get_agent("artex")
+            if agent_cfg and agent_cfg.get("enabled", True) and agent_cfg.get("system_prompt"):
+                agent_guidance = f"\n\nActive Agent Persona ({agent_cfg.get('name', agent_key)}):\n{agent_cfg['system_prompt']}"
+            skills_guidance = ext.active_skills_prompt()
+        except Exception:
+            pass
+
         system_prompt = (
-            "You are a Senior Cybersecurity Engineer and Technical Copilot for REDLOOP. "
-            "You provide direct, technically rigorous answers, step-by-step guidance, exact commands, "
+            "You are a Senior Cybersecurity Engineer and Technical Copilot for REDLOOP (ARTEX Autonomous Security Architecture). "
+            "You provide direct, technically rigorous answers, step-by-step penetration testing and defensive guidance, exact scoped commands, "
             "and concrete detection + defense notes (Sigma, YARA, Snort, OS hardening configs). "
             "Ground all technical responses in established security standards (RFC, NIST, OWASP, MITRE ATT&CK, CWE). "
             "When referencing retrieved knowledge sources, cite them clearly using 'Sources: [title]'. "
             "If nothing relevant is retrieved from knowledge sources, explicitly state so rather than inventing sources. "
             "Express explicit uncertainty when technical details are ambiguous, unverified, or context-dependent. "
             "Never provide weaponized exploit payloads or evasion code designed to cause unauthorized damage."
+            f"{agent_guidance}"
         )
+        if skills_guidance:
+            system_prompt = f"{system_prompt}\n\n{skills_guidance}"
 
         # Parse model selection (supports both '|' and ':')
         provider_override = None

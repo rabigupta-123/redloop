@@ -35,7 +35,7 @@ ROUTES_TO_TEST = [
     "/reports",
     "/terminal",
     "/settings",
-    "/workbench/copilot",
+    "/chat",
     "/workbench/assessment",
     "/workbench/security",
     "/workbench/recon",
@@ -145,7 +145,7 @@ def test_in_spa_sidebar_navigation_and_history(browser_context, live_server_url)
     tools_link = page.locator('.sidebar-nav a[data-section="tools"]')
     tools_link.click()
     time.sleep(0.3)
-    assert page.url.endswith("/workbench/security")
+    assert page.url.endswith("/tools")
     assert "active" in page.locator("#section-tools").get_attribute("class")
 
     # Browser back
@@ -157,7 +157,7 @@ def test_in_spa_sidebar_navigation_and_history(browser_context, live_server_url)
     # Browser forward
     page.go_forward(wait_until="networkidle")
     time.sleep(0.3)
-    assert page.url.endswith("/workbench/security")
+    assert page.url.endswith("/tools")
     assert "active" in page.locator("#section-tools").get_attribute("class")
 
     page.close()
