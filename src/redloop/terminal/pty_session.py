@@ -36,10 +36,10 @@ if IS_WINDOWS:
     import msvcrt
     from ctypes import wintypes
 
-    COORD = wintypes._COORD if hasattr(wintypes, "_COORD") else None
-    if COORD is None:
-        class COORD(ctypes.Structure):
-            _fields_ = [("X", ctypes.c_short), ("Y", ctypes.c_short)]
+    class _FallbackCOORD(ctypes.Structure):
+        _fields_ = [("X", ctypes.c_short), ("Y", ctypes.c_short)]
+
+    COORD = getattr(wintypes, "_COORD", _FallbackCOORD)
 
     HPCON = wintypes.HANDLE
     kernel32 = ctypes.windll.kernel32
