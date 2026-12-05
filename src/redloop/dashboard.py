@@ -3948,10 +3948,7 @@ def create_app(
                 html += f"<tr><td>{escape(f['severity'])}</td><td>{escape(f['title'])}</td><td>{escape(f['asset'])}</td><td>{f['risk_score']}</td></tr>"
             html += "</table>"
         html += f"<h2>Audit Summary</h2><p>Total recorded audit entries: {len(rows)}</p></body></html>"
-        resp_obj = HTMLResponse(html)
-        if req_path == "/chat" and request is not None and hasattr(app.state, "_ensure_chat_session_cookie"):
-            resp_obj = app.state._ensure_chat_session_cookie(request, resp_obj)
-        return resp_obj
+        return HTMLResponse(html)
 
     @app.get("/report/json")
     def report_json(target: str = Query("127.0.0.1")):
