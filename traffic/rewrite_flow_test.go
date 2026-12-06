@@ -26,9 +26,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/traffic/rewrite"
 	"github.com/gorilla/websocket"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
+	"github.com/rabigupta-123/redloop/traffic/rewrite"
 )
 
 // --- helpers ---------------------------------------------------------------

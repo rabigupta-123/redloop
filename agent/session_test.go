@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // sessionProbe is a provider that answers every call with one text turn and

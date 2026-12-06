@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/egress"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
+	"github.com/rabigupta-123/redloop/egress"
 )
 
 // startProxy runs a real recording proxy on a free loopback port and returns it

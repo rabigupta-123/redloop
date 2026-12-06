@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // fakeModelServer answers every request with one non-streaming chat completion

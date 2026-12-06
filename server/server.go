@@ -25,6 +25,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Autumn-27/norma/llm"
+	actool "github.com/Autumn-27/norma/tool"
+	"github.com/Autumn-27/norma/transcript"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/archivestore"
 	"github.com/rabigupta-123/redloop/db"
@@ -35,9 +38,6 @@ import (
 	"github.com/rabigupta-123/redloop/report"
 	"github.com/rabigupta-123/redloop/server/perm"
 	"github.com/rabigupta-123/redloop/traffic"
-	"github.com/Autumn-27/norma/llm"
-	actool "github.com/Autumn-27/norma/tool"
-	"github.com/Autumn-27/norma/transcript"
 )
 
 // BuildVersion is the backend application version, injected from cmd/artex at

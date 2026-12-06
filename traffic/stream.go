@@ -15,9 +15,9 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
+	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 	"github.com/rabigupta-123/redloop/db"
 	"github.com/rabigupta-123/redloop/traffic/rewrite"
-	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 )
 
 // Stream recording (WebSocket and Server-Sent Events). go-mitmproxy reports a

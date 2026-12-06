@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 const verificationBody = "HTTP/1.1 200 OK\nuser   admin:\tx7\nend of dump"

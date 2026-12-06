@@ -7,12 +7,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/rabigupta-123/redloop/db"
-	"github.com/rabigupta-123/redloop/intercept"
-	"github.com/rabigupta-123/redloop/sidequestion"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rabigupta-123/redloop/db"
+	"github.com/rabigupta-123/redloop/intercept"
+	"github.com/rabigupta-123/redloop/sidequestion"
 )
 
 // captureRun drives one agent turn-to-completion over Session.Prompt and emits a

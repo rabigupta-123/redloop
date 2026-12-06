@@ -6,11 +6,11 @@ import (
 	"log"
 	"time"
 
+	"github.com/Autumn-27/norma/mcp"
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
 	"github.com/rabigupta-123/redloop/mcphttp"
-	"github.com/Autumn-27/norma/mcp"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 // mcpClient is the shared surface of a connected MCP server (stdio, Streamable HTTP,

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/llmrec"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rabigupta-123/redloop/llmrec"
 )
 
 // End-to-end through a real norma provider: the Capture rides the context into

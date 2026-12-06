@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/traffic/rewrite"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
+	"github.com/rabigupta-123/redloop/traffic/rewrite"
 )
 
 func hasNonceHeader(h http.Header) bool {

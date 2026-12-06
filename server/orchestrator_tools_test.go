@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/agent"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/agent"
 )
 
 type captureToolsLLM struct {

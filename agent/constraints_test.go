@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 func TestConstraintBlockEmpty(t *testing.T) {

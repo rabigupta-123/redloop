@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/klauspost/compress/zstd"
 	"github.com/rabigupta-123/redloop/agent"
 	pgdb "github.com/rabigupta-123/redloop/db"
-	"github.com/klauspost/compress/zstd"
 )
 
 func TestTaskArchivePackageFilesRoundTrip(t *testing.T) {

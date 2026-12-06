@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 func sampleCompactionInputs() (*coldGraph, block, map[int64]*db.Node) {

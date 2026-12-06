@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rabigupta-123/redloop/intercept"
 	"github.com/Autumn-27/norma/hook"
+	"github.com/rabigupta-123/redloop/intercept"
 )
 
 // AuditEntry records one gated tool call.

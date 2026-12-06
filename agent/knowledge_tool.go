@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/rabigupta-123/redloop/knowledge"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/knowledge"
 )
 
 // knowledgeLookup is a read-only taxonomy lookup shared by the planner and the

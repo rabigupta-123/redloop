@@ -21,6 +21,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Autumn-27/norma/permission"
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/config"
 	"github.com/rabigupta-123/redloop/db"
@@ -29,8 +31,6 @@ import (
 	"github.com/rabigupta-123/redloop/intercept"
 	"github.com/rabigupta-123/redloop/notify"
 	"github.com/rabigupta-123/redloop/sandbox"
-	"github.com/Autumn-27/norma/permission"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 // This file implements the custom tool executor (docs/custom-tool-design.md). tools rows

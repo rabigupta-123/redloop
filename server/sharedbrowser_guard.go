@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
+	actool "github.com/Autumn-27/norma/tool"
+	"github.com/google/uuid"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
 	"github.com/rabigupta-123/redloop/sandbox"
-	actool "github.com/Autumn-27/norma/tool"
-	"github.com/google/uuid"
 )
 
 // sharedBrowserToolNote is appended to the description of every browser MCP tool

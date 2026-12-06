@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	pgdb "github.com/rabigupta-123/redloop/db"
 	"github.com/klauspost/compress/zstd"
+	pgdb "github.com/rabigupta-123/redloop/db"
 )
 
 const archiveOutsideSecret = "root-only secret outside the payload"

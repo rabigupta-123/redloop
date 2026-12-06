@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // TestMain acquires a PostgreSQL advisory lock (7337741002) for the entire

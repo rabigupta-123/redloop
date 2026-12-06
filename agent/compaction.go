@@ -26,9 +26,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // Compactor performs background cold-node compaction for many explorations.

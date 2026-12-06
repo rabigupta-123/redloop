@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rabigupta-123/redloop/ghidra"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/ghidra"
 )
 
 // Ghidra tools. The sidecar (ghidra-headless-rest) is optional: ARTEX_GHIDRA_URL

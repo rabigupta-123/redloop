@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/rabigupta-123/redloop/traffic/rewrite"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
+	"github.com/rabigupta-123/redloop/traffic/rewrite"
 )
 
 // Applying the rewrite rules to the proxied flows.

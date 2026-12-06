@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
-	"github.com/rabigupta-123/redloop/sidequestion"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rabigupta-123/redloop/db"
+	"github.com/rabigupta-123/redloop/sidequestion"
 )
 
 type sideAgentProvider struct {

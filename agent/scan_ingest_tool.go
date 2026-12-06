@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/rabigupta-123/redloop/db"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // scanMaxFileBytes caps the scanner output file read by ingest_scan_output.

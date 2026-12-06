@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
-	"github.com/rabigupta-123/redloop/guard"
-	"github.com/rabigupta-123/redloop/intercept"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rabigupta-123/redloop/db"
+	"github.com/rabigupta-123/redloop/guard"
+	"github.com/rabigupta-123/redloop/intercept"
 )
 
 // ChatAgent is the generic, task-independent conversational runner behind the chat

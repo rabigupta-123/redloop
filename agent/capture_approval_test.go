@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
-	"github.com/rabigupta-123/redloop/guard"
-	"github.com/rabigupta-123/redloop/intercept"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	"github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/db"
+	"github.com/rabigupta-123/redloop/guard"
+	"github.com/rabigupta-123/redloop/intercept"
 )
 
 // Exercise the actual SDK event -> hook -> execution -> result path. No real

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 func postureGET(s *Server, token string) *httptest.ResponseRecorder {

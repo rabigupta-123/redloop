@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // ---------------------------------------------------------------------------

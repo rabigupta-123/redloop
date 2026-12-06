@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rabigupta-123/redloop/egress"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
+	"github.com/rabigupta-123/redloop/egress"
 )
 
 // paceWaitMax bounds the pacing wait of one request. Past it the request is

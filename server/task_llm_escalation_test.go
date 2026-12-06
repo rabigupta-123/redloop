@@ -6,8 +6,8 @@ import (
 	"iter"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 type failingProvider struct{ err error }

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
-	"github.com/rabigupta-123/redloop/intercept"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/db"
+	"github.com/rabigupta-123/redloop/intercept"
 )
 
 // compactIntents distills intents to {id, summary, state, asset_ids, parents,

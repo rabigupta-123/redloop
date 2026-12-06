@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
 	"github.com/rabigupta-123/redloop/llmrec"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // Usage reported by one failed attempt, and by a successful one. A stream

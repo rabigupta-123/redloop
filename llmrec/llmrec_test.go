@@ -6,10 +6,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
 	"github.com/google/uuid"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 type completeProvider struct{}

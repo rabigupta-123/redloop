@@ -71,7 +71,13 @@ export default function SetupPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <picture className="contents">
             <source srcSet="/logo.webp" type="image/webp" />
-            <img src="/logo.png" alt="RedLoop" width={160} height={160} className="relative rounded-2xl bg-white/95 p-3 shadow-xl" />
+            <img
+              src="/logo.png"
+              alt="RedLoop"
+              width={160}
+              height={160}
+              className="relative rounded-2xl bg-white/95 p-3 shadow-xl"
+            />
           </picture>
         </div>
       </div>

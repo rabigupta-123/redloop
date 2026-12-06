@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/rabigupta-123/redloop/agent"
 	"github.com/rabigupta-123/redloop/db"
-	"github.com/gorilla/websocket"
 )
 
 func TestClassifyHumanCheck(t *testing.T) {

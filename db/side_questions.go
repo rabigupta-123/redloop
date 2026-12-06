@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/rabigupta-123/redloop/sidequestion"
 	"github.com/google/uuid"
+	"github.com/rabigupta-123/redloop/sidequestion"
 )
 
 var ErrSideBusy = errors.New("the current session already has a side question being answered")

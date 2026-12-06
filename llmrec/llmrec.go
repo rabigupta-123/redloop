@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rabigupta-123/redloop/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 // errStreamAbandoned marks a stream whose consumer stopped reading before

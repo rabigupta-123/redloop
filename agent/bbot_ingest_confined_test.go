@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rabigupta-123/redloop/db"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rabigupta-123/redloop/db"
 )
 
 const bbotConfinedSecret = "TOPSECRET-bbot-ingest"
