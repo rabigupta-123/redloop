@@ -14,19 +14,19 @@
 # - artex-worker / artex-egress-proxy: built via compose, instantiated per task by
 #   artex-runner on an isolated internal: true network artex-task-<id>.
 services:
-  artex:
+  redloop:
     networks:
       - default
       - runner-net
     depends_on:
-      artex-runner:
+      redloop-runner:
         condition: service_healthy
     environment:
       ARTEX_SANDBOX: ${ARTEX_SANDBOX:-required}
       ARTEX_RUNNER_URL: ${ARTEX_RUNNER_URL:-http://artex-runner:8789}
       ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?Please set ARTEX_RUNNER_TOKEN in .env}
 
-  artex-runner:
+  redloop-runner:
     build:
       context: .
       dockerfile: Dockerfile.runner

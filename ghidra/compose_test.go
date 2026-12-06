@@ -114,7 +114,7 @@ func TestComposeOverlayConfigHasInternalNetworkAndHardening(t *testing.T) {
 	if !hasHomeGhidra {
 		t.Fatalf("ghidra service must mount /home/ghidra tmpfs with uid=10001, got %v", ghidraSvc.Tmpfs)
 	}
-	artexSvc, ok := cfg.Services["artex"]
+	artexSvc, ok := cfg.Services["redloop"]
 	if !ok {
 		t.Fatalf("missing artex service in rendered compose config")
 	}

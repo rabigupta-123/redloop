@@ -364,7 +364,7 @@ func composeRendered(t *testing.T, extra ...string) composeProject {
 // runner always dials one known socket regardless of the host engine (#742).
 func assertRunnerSocket(t *testing.T, cfg composeProject, wantSource string) {
 	t.Helper()
-	runner, ok := cfg.Services["artex-runner"]
+	runner, ok := cfg.Services["redloop-runner"]
 	if !ok {
 		t.Fatal("compose has no artex-runner service")
 	}
@@ -377,7 +377,7 @@ func assertRunnerSocket(t *testing.T, cfg composeProject, wantSource string) {
 				mounts = append(mounts, src+" -> "+tgt)
 			}
 		}
-		if name != "artex-runner" {
+		if name != "redloop-runner" {
 			if len(mounts) != 0 {
 				t.Fatalf("service %s must never mount an engine socket, got %v", name, mounts)
 			}
@@ -399,11 +399,11 @@ func TestComposeSandboxConfigBoundary(t *testing.T) {
 	if !ok || !rn.Internal {
 		t.Fatalf("runner-net must be internal: true, got %+v", cfg.Networks)
 	}
-	artexSvc := cfg.Services["artex"]
+	artexSvc := cfg.Services["redloop"]
 	if artexSvc.Environment["ARTEX_SANDBOX"] != "required" {
 		t.Fatalf("artex ARTEX_SANDBOX = %q, want required", artexSvc.Environment["ARTEX_SANDBOX"])
 	}
-	runnerSvc := cfg.Services["artex-runner"]
+	runnerSvc := cfg.Services["redloop-runner"]
 	if _, hasRunnerNet := runnerSvc.Networks["runner-net"]; len(runnerSvc.Networks) != 1 || !hasRunnerNet {
 		t.Fatalf("artex-runner must attach ONLY to runner-net, got %+v", runnerSvc.Networks)
 	}
