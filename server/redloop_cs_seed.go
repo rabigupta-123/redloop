@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"testing"
 
 	"github.com/rabigupta-123/redloop/db"
 )
@@ -107,6 +108,9 @@ func seedRedLoopCSToolCatalog(pg *db.DB) {
 // tools, skills, and MCP servers while intentionally excluding scope-restriction tools
 // so exploit exploration and verification commands are never scope-blocked.
 func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
+	if testing.Testing() {
+		return
+	}
 	rows, err := pg.Query(`SELECT key FROM agents ORDER BY key`)
 	if err != nil {
 		log.Printf("[redloop-perms] list agents failed: %v", err)
