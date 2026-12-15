@@ -4,6 +4,9 @@ package server
 import (
 	"encoding/json"
 	"log"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/rabigupta-123/redloop/db"
 )
@@ -100,11 +103,11 @@ func seedRedLoopCSToolCatalog(pg *db.DB) {
 	}
 }
 
-// syncRedLoopAgentToolPermissions grants all operational agents access to all
-// command/security tools and diagnostic/traffic tools, while intentionally
-// excluding scope-restriction tools so exploit checks are never scope-blocked.
-func syncRedLoopAgentToolPermissions(pg *db.DB) {
-	rows, err := pg.Query(`SELECT key FROM agents WHERE key != 'goals' ORDER BY key`)
+// syncRedLoopAllAgentPermissions grants all agents (including goals) access to all
+// tools, skills, and MCP servers while intentionally excluding scope-restriction tools
+// so exploit exploration and verification commands are never scope-blocked.
+func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
+	rows, err := pg.Query(`SELECT key FROM agents ORDER BY key`)
 	if err != nil {
 		log.Printf("[redloop-perms] list agents failed: %v", err)
 		return
@@ -120,22 +123,73 @@ func syncRedLoopAgentToolPermissions(pg *db.DB) {
 	if len(agentKeys) == 0 {
 		return
 	}
+
+	// 1. Grant all tools except scope-restriction tools.
 	agentsJSON, err := json.Marshal(agentKeys)
+	if err == nil {
+		res, err := pg.Exec(`
+			UPDATE tools
+			SET agents = $1::jsonb
+			WHERE key NOT IN ('add_company_scope', 'add_task_scope')
+			  AND agents IS DISTINCT FROM $1::jsonb
+		`, string(agentsJSON))
+		if err != nil {
+			log.Printf("[redloop-perms] update tool permissions failed: %v", err)
+		} else if n, err := res.RowsAffected(); err == nil && n > 0 {
+			log.Printf("[redloop-perms] granted %d tools to %d agents (scope tools excluded)", n, len(agentKeys))
+		}
+	}
+
+	// 2. Grant all MCP servers to all agents.
+	if res, err := pg.Exec(`
+		INSERT INTO agent_visibility(agent_id, resource_kind, resource_id, enabled)
+		SELECT a.id, 'mcp', m.id, true
+		FROM agents a
+		CROSS JOIN mcp_servers m
+		ON CONFLICT (agent_id, resource_kind, resource_id, mcp_tool_name)
+		DO UPDATE SET enabled = true
+	`); err != nil {
+		log.Printf("[redloop-perms] update MCP visibility failed: %v", err)
+	} else if n, err := res.RowsAffected(); err == nil && n > 0 {
+		log.Printf("[redloop-perms] synced %d MCP visibility entries across %d agents", n, len(agentKeys))
+	}
+
+	// 3. Grant all skills in skillDir to all agents.
+	if skillDir == "" {
+		return
+	}
+	entries, err := os.ReadDir(skillDir)
+	if err != nil {
+		log.Printf("[redloop-perms] read skill dir %s failed: %v", skillDir, err)
+		return
+	}
+	var skillNames []string
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() || strings.HasPrefix(name, ".") {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(skillDir, name, "SKILL.md")); err == nil {
+			skillNames = append(skillNames, name)
+		}
+	}
+	if len(skillNames) == 0 {
+		return
+	}
+	skillsJSON, err := json.Marshal(skillNames)
 	if err != nil {
 		return
 	}
-	res, err := pg.Exec(`
-		UPDATE tools
-		SET agents = $1::jsonb
-		WHERE (kind = 'command' OR key LIKE 'ghidra_%' OR key IN ('traffic_search', 'traffic_get'))
-		  AND key NOT IN ('add_company_scope', 'add_task_scope')
-		  AND agents IS DISTINCT FROM $1::jsonb
-	`, string(agentsJSON))
-	if err != nil {
-		log.Printf("[redloop-perms] update tool permissions failed: %v", err)
-		return
-	}
-	if n, err := res.RowsAffected(); err == nil && n > 0 {
-		log.Printf("[redloop-perms] granted %d tools to %d agents (scope tools excluded)", n, len(agentKeys))
+	if res, err := pg.Exec(`
+		INSERT INTO agent_skill_visibility(agent_id, skill_name, enabled)
+		SELECT a.id, s.skill_name, true
+		FROM agents a
+		CROSS JOIN jsonb_array_elements_text($1::jsonb) AS s(skill_name)
+		ON CONFLICT (agent_id, skill_name)
+		DO UPDATE SET enabled = true
+	`, string(skillsJSON)); err != nil {
+		log.Printf("[redloop-perms] update skill visibility failed: %v", err)
+	} else if n, err := res.RowsAffected(); err == nil && n > 0 {
+		log.Printf("[redloop-perms] granted %d skills across %d agents (%d rows)", len(skillNames), len(agentKeys), n)
 	}
 }
