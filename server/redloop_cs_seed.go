@@ -99,3 +99,43 @@ func seedRedLoopCSToolCatalog(pg *db.DB) {
 		log.Printf("[redloop-cs-tools] seeded %d specialist security tools", seeded)
 	}
 }
+
+// syncRedLoopAgentToolPermissions grants all operational agents access to all
+// command/security tools and diagnostic/traffic tools, while intentionally
+// excluding scope-restriction tools so exploit checks are never scope-blocked.
+func syncRedLoopAgentToolPermissions(pg *db.DB) {
+	rows, err := pg.Query(`SELECT key FROM agents WHERE key != 'goals' ORDER BY key`)
+	if err != nil {
+		log.Printf("[redloop-perms] list agents failed: %v", err)
+		return
+	}
+	var agentKeys []string
+	for rows.Next() {
+		var k string
+		if rows.Scan(&k) == nil && k != "" {
+			agentKeys = append(agentKeys, k)
+		}
+	}
+	_ = rows.Close()
+	if len(agentKeys) == 0 {
+		return
+	}
+	agentsJSON, err := json.Marshal(agentKeys)
+	if err != nil {
+		return
+	}
+	res, err := pg.Exec(`
+		UPDATE tools
+		SET agents = $1::jsonb
+		WHERE (kind = 'command' OR key LIKE 'ghidra_%' OR key IN ('traffic_search', 'traffic_get'))
+		  AND key NOT IN ('add_company_scope', 'add_task_scope')
+		  AND agents IS DISTINCT FROM $1::jsonb
+	`, string(agentsJSON))
+	if err != nil {
+		log.Printf("[redloop-perms] update tool permissions failed: %v", err)
+		return
+	}
+	if n, err := res.RowsAffected(); err == nil && n > 0 {
+		log.Printf("[redloop-perms] granted %d tools to %d agents (scope tools excluded)", n, len(agentKeys))
+	}
+}

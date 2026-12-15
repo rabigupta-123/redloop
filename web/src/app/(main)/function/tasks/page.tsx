@@ -3242,7 +3242,7 @@ function CreateTaskSheet({
   const [interceptRules, setInterceptRules] = React.useState<AssetInterceptRuleInput[]>([]); // task-level asset intercept rules (this task only, never entering the global table)
   // target gate: the switch that decides whether the block rules above are matched against outbound network
   // targets at all. "auto" sends nothing, so the backend keeps its default (on for scoped tasks, off otherwise).
-  const [targetGateMode, setTargetGateMode] = React.useState<"auto" | "on" | "off">("auto");
+  const [targetGateMode, setTargetGateMode] = React.useState<"auto" | "on" | "off">("off");
   const [credentials, setCredentials] = React.useState<TaskCredentialInput[]>([]); // test accounts declared at creation (#3); an empty password = the agent registers that account and records it
   // Method 1, file upload: files are staged under drafts/<draftId>/uploads/ before the task is created, and their absolute paths are appended to the description.
   const [uploading, setUploading] = React.useState(false);
@@ -3339,7 +3339,7 @@ function CreateTaskSheet({
       setSeedFirstIntent(false);
       setCoverageEnabled(true);
       setInterceptRules([]);
-      setTargetGateMode("auto");
+      setTargetGateMode("off");
       setCredentials([]);
       setUploadCount(0);
       draftIdRef.current = "";

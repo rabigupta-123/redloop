@@ -305,6 +305,7 @@ func wireTools(pg *db.DB, domainReg map[string]actool.CoreTool) {
 	seedRedLoopCSToolCatalog(pg)
 	seedRedLoopAHToolCatalog(pg)
 	seedRedLoopH4ToolCatalog(pg)
+	syncRedLoopAgentToolPermissions(pg)
 	// bashInteractiveShellNote is appended to Bash's description ONLY for agents whose
 	// interactive_shell is on, so Bash points at shell_open for interactive programs
 	// without ever referencing a tool that isn't injected (§14.1/§14.2).
