@@ -6,7 +6,7 @@
 
 **Autonomous penetration testing that keeps its receipts.**
 
-Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A planner explores, workers run real tools across **829 cybersecurity skills** and **341 integrated tools**, and every finding stays bound to the assets and HTTP traffic that prove it.
+Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A planner explores, **25 autonomous & specialist agents** (including **Bug Hunter**, **RedLoop Brain**, **Escalation Hunter**, and 14 WSTG specialists) run real tools across **1,012 cybersecurity skills** and **996 integrated tools**, and every finding stays bound to the assets and HTTP traffic that prove it.
 
 [Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
@@ -14,7 +14,9 @@ Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A p
 
 ---
 
-> **Ownership & Repository Notice:** Official **RedLoop Cybersecurity** repository maintained by **rabigupta-123** (`https://github.com/rabigupta-123/redloop`).
+> **About & Ownership:** Official **RedLoop Cybersecurity** repository maintained by **rabigupta-123** (`https://github.com/rabigupta-123/redloop`).
+>
+> **RedLoop Brain (`/function/brain`):** Built-in vulnerability intelligence mapping disclosed bug-bounty reports, CWE weaknesses, exploit/payload patterns, and remediation playbooks directly inside the console and agent runtime.
 
 ![RedLoop Setup & Console](screenshots/redloop-setup.png)
 
@@ -97,34 +99,17 @@ the ordered `llm_profile_ids`. Omitting `llm_rotate` on an update preserves its 
 
 ## Screenshots
 
-| Tasks | Findings |
+| RedLoop Live Console | Findings & Triage |
 | :---: | :---: |
-| ![Tasks](screenshots/tasks.png) | ![Findings](screenshots/findings.png) |
+| ![RedLoop Live Console](screenshots/redloop-console.png) | ![Findings & Triage](screenshots/redloop-findings-triage.png) |
 
-| Task execution: sessions and tool calls | Exploration graph |
+| Dual Exploration & Asset Graph | HTTP Repeater & Traffic Replay |
 | :---: | :---: |
-| ![Execution](screenshots/sessions.png) | ![Exploration graph](screenshots/graph.png) |
+| ![Dual Graph](screenshots/redloop-dual-graph.png) | ![HTTP Repeater](screenshots/redloop-http-repeater.png) |
 
-| Asset coverage graph | Traffic recording |
-| :---: | :---: |
-| ![Asset coverage graph](screenshots/assets_test.png) | ![Traffic](screenshots/traffic.png) |
-
-| Human-in-the-loop chat | Interception approvals |
-| :---: | :---: |
-| ![Chat](screenshots/chat.png) | ![Interception](screenshots/intercept.png) |
-
-<details>
-<summary>More screenshots (assets, agents, LLM, logs)</summary>
-
-| Assets | Agent management |
-| :---: | :---: |
-| ![Assets](screenshots/assets.png) | ![Agent](screenshots/agents.png) |
-
-| LLM configuration | Backend logs |
-| :---: | :---: |
-| ![LLM](screenshots/llm.png) | ![Logs](screenshots/logs.png) |
-
-</details>
+| Initial Setup & Onboarding |
+| :---: |
+| ![RedLoop Setup](screenshots/redloop-setup.png) |
 
 ---
 
