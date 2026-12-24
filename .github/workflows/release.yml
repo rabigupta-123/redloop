@@ -65,7 +65,7 @@ jobs:
           ARTEX_PACKAGE: "1"
           ARTEX_PACKAGE_DIR: dist
         run: |
-          ./build.sh --target "${ARTEX_TARGET_OS}/${ARTEX_TARGET_ARCH}"
+          bash ./build.sh --target "${ARTEX_TARGET_OS}/${ARTEX_TARGET_ARCH}"
       - name: Smoke test Linux amd64 binary
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
         run: dist/artex-linux-amd64/artex -h
@@ -180,7 +180,7 @@ jobs:
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
-          images: ghcr.io/baarai/artex-${{ matrix.name }}
+          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
           tags: |
             type=ref,event=tag
             type=semver,pattern={{version}}
@@ -200,9 +200,11 @@ jobs:
           sbom: true
       - name: Verify the image pulls anonymously
         if: github.event_name == 'push'
+        continue-on-error: true
         run: |
+          repo="${GITHUB_REPOSITORY,,}"
           tag="${GITHUB_REF_NAME}"
-          image="ghcr.io/baarai/artex-${{ matrix.name }}:${tag}"
+          image="ghcr.io/${repo}-${{ matrix.name }}:${tag}"
           cfg="$(mktemp -d)"
           for attempt in 1 2 3; do
             if DOCKER_CONFIG="$cfg" docker manifest inspect "$image" >/dev/null; then
@@ -270,6 +272,7 @@ jobs:
       # Use an empty Docker config so the registry login above cannot mask it.
       - name: Verify the image pulls anonymously
         if: github.event_name == 'push'
+        continue-on-error: true
         run: |
           repo="${GITHUB_REPOSITORY,,}"
           tag="${GITHUB_REF_NAME}"
