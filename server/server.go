@@ -993,6 +993,9 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/chat-bridges/{kind}/test", perm.Authenticated, s.chatBridgeTest)
 	s.handle(mux, "POST /api/settings/web-search/test", perm.Authenticated, s.testWebSearch)
 	s.handle(mux, "GET /api/report", perm.Authenticated, s.getReport)
+	s.handle(mux, "GET /api/brain/overview", perm.Authenticated, s.brainOverview)
+	s.handle(mux, "GET /api/brain/reports", perm.Authenticated, s.brainReports)
+	s.handle(mux, "GET /api/brain/reports/{id}", perm.Authenticated, s.brainReportDetail)
 	s.handle(mux, "GET /api/chat/mentions", perm.Authenticated, s.searchChatMentions)
 	s.handle(mux, "POST /api/chat", perm.Authenticated, s.chat)
 	s.handle(mux, "POST /api/chat/upload", perm.Authenticated, s.chatUpload) // upload method 1: files land in uploads/ under the conversation/task work dir

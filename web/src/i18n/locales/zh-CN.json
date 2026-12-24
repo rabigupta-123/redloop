@@ -2825,5 +2825,6 @@
   "Target approvals are off for {count} unfinished tasks ({optOut} explicit opt-outs). Other network controls apply separately.": "有 {count} 个未完成任务关闭了目标审批（其中 {optOut} 个为明确关闭）。其他网络控制仍单独生效。",
   "Target-gate status is unavailable. Check task settings before proceeding.": "目标审批状态暂时不可用。继续之前请检查任务设置。",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
-  "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent"
+  "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
+  "Brain": "Brain"
 }

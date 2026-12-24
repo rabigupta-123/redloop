@@ -2825,5 +2825,6 @@
   "Target approvals are off for {count} unfinished tasks ({optOut} explicit opt-outs). Other network controls apply separately.": "Les approbations de cibles sont désactivées pour {count} tâches inachevées ({optOut} désactivations explicites). Les autres contrôles réseau s’appliquent séparément.",
   "Target-gate status is unavailable. Check task settings before proceeding.": "L’état de l’approbation des cibles est indisponible. Vérifiez les paramètres des tâches avant de continuer.",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
-  "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent"
+  "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
+  "Brain": "Brain"
 }
