@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { t } from "@/i18n";
+import { api } from "@/lib/api";
 
 interface BrainFacet {
   name: string;
@@ -59,23 +60,21 @@ export default function BrainPage() {
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    fetch("/api/brain/overview", { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: BrainOverview | null) => {
-        if (d) setOverview(d);
-      })
+    api
+      .brainOverview()
+      .then((d) => setOverview(d))
       .catch(() => setOverview(null));
   }, []);
 
   React.useEffect(() => {
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    if (activeClass) params.set("class", activeClass);
-    if (activeSeverity) params.set("severity", activeSeverity);
     setLoading(true);
-    fetch(`/api/brain/reports?${params.toString()}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : { reports: [] }))
-      .then((d: { reports?: BrainReport[] }) => {
+    api
+      .brainReports({
+        q: query.trim() || undefined,
+        class: activeClass || undefined,
+        severity: activeSeverity || undefined,
+      })
+      .then((d) => {
         const list = d.reports ?? [];
         setReports(list);
         setSelected((prev) => {

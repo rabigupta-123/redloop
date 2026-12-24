@@ -1556,4 +1556,37 @@ export const api = {
   // ledger, exact per call, covering per-agent bindings / pooling / interrupted spend).
   tokensByModel: (task: string) =>
     get<{ models: ModelTokenStat[] }>(`/llm/records/by-model?task=${encodeURIComponent(task)}`),
+
+  // ---- RedLoop Brain ----
+  brainOverview: () =>
+    get<{
+      total_reports: number;
+      classes: Array<{ name: string; count: number }>;
+      weaknesses: Array<{ name: string; count: number }>;
+      programs: Array<{ name: string; count: number }>;
+      severities: Record<string, number>;
+    }>("/brain/overview"),
+  brainReports: (params?: { q?: string; class?: string; severity?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.class) sp.set("class", params.class);
+    if (params?.severity) sp.set("severity", params.severity);
+    const qs = sp.toString();
+    return get<{
+      reports: Array<{
+        id: string;
+        title: string;
+        vuln_class: string;
+        weakness: string;
+        program: string;
+        severity: string;
+        published: string;
+        summary: string;
+        methodology: string;
+        payload_pattern: string;
+        remediation: string;
+      }>;
+      total: number;
+    }>(qs ? `/brain/reports?${qs}` : "/brain/reports");
+  },
 };
