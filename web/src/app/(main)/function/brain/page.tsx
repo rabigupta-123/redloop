@@ -38,16 +38,11 @@ interface BrainReport {
   remediation: string;
 }
 
-function severityVariant(sev: string): "destructive" | "default" | "secondary" | "outline" {
-  switch (sev.toLowerCase()) {
-    case "critical":
-    case "high":
-      return "destructive";
-    case "medium":
-      return "default";
-    default:
-      return "secondary";
-  }
+function severityVariant(sev: string): "destructive" | "default" | "secondary" {
+  const s = sev.toLowerCase();
+  if (s === "critical" || s === "high") return "destructive";
+  if (s === "medium") return "default";
+  return "secondary";
 }
 
 export default function BrainPage() {
@@ -231,17 +226,17 @@ export default function BrainPage() {
                   </p>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-medium text-xs uppercase tracking-wider text-muted-foreground">Summary</h3>
+                  <h3 className="mb-1 font-medium text-muted-foreground text-xs uppercase tracking-wider">Summary</h3>
                   <p className="text-sm leading-relaxed">{selected.summary}</p>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-medium text-xs uppercase tracking-wider text-muted-foreground">
+                  <h3 className="mb-1 font-medium text-muted-foreground text-xs uppercase tracking-wider">
                     Hunting Methodology
                   </h3>
                   <p className="text-sm leading-relaxed">{selected.methodology}</p>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-medium text-xs uppercase tracking-wider text-muted-foreground">
+                  <h3 className="mb-1 font-medium text-muted-foreground text-xs uppercase tracking-wider">
                     Exploit / Payload Pattern
                   </h3>
                   <pre className="overflow-x-auto rounded-md border bg-muted/40 p-2.5 font-mono text-xs">
@@ -249,7 +244,7 @@ export default function BrainPage() {
                   </pre>
                 </div>
                 <div>
-                  <h3 className="mb-1 font-medium text-xs uppercase tracking-wider text-muted-foreground">
+                  <h3 className="mb-1 font-medium text-muted-foreground text-xs uppercase tracking-wider">
                     Remediation
                   </h3>
                   <p className="text-sm leading-relaxed">{selected.remediation}</p>
