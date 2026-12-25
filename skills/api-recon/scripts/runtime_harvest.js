@@ -77,7 +77,7 @@ function neutralize(txt, n) {
       Object.assign(j, n.flags || {});
       return JSON.stringify(j);
     }
-  } catch (e) {}
+  } catch (e) { console.debug('[neutralize]', e.message); }
   return txt;
 }
 
@@ -121,7 +121,7 @@ function neutralize(txt, n) {
   // inject localStorage on every document
   if (cfg.localStorage) {
     await page.evaluateOnNewDocument((kv) => {
-      try { for (const k in kv) localStorage.setItem(k, kv[k]); } catch (e) {}
+      try { for (const k in kv) localStorage.setItem(k, kv[k]); } catch (e) { console.debug('[localStorage]', e.message); }
     }, cfg.localStorage);
   }
   // fallback: block full-page navigations to the login url
@@ -135,7 +135,7 @@ function neutralize(txt, n) {
       const a = Location.prototype.assign, r = Location.prototype.replace;
       Location.prototype.assign = function (v) { if (bad(v)) return; return a.call(this, v); };
       Location.prototype.replace = function (v) { if (bad(v)) return; return r.call(this, v); };
-    } catch (e) {}
+    } catch (e) { console.debug('[nav-guard]', e.message); }
   }, cfg.loginUrlPattern);
 
   await page.setRequestInterception(true);
@@ -200,7 +200,7 @@ function neutralize(txt, n) {
   const perRoute = {};
   for (const rt of routes) {
     const before = rec.length;
-    try { await page.goto(origin + rt, { waitUntil: cfg.waitUntil, timeout: cfg.routeTimeout }); } catch (e) {}
+    try { await page.goto(origin + rt, { waitUntil: cfg.waitUntil, timeout: cfg.routeTimeout }); } catch (e) { console.debug('[route]', rt, e.message); }
     await new Promise(r => setTimeout(r, cfg.perRouteMs));
     const fresh = [...new Set(rec.slice(before).map(r => r.m + ' ' + r.u))];
     perRoute[rt] = fresh;

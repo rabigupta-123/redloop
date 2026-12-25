@@ -95,9 +95,8 @@ def execute_atomic_manual(atomics_path, technique_id, test_number, platform):
         default = str(arg_def.get("default", ""))
         command = command.replace(f"#{{{arg_name}}}", shlex.quote(default))
     try:
-        # shell=True required: Atomic Red Team commands are shell scripts by design
         result = subprocess.run(
-            command, shell=True, capture_output=True, text=True, timeout=60,
+            ["/bin/sh", "-c", command], capture_output=True, text=True, timeout=60,
         )
         return {
             "status": "executed",
@@ -127,8 +126,7 @@ def run_cleanup(atomics_path, technique_id, test_number=1):
         default = str(arg_def.get("default", ""))
         cleanup_cmd = cleanup_cmd.replace(f"#{{{arg_name}}}", shlex.quote(default))
     try:
-        # shell=True required: Atomic Red Team cleanup commands are shell scripts by design
-        subprocess.run(cleanup_cmd, shell=True, capture_output=True, timeout=30)
+        subprocess.run(["/bin/sh", "-c", cleanup_cmd], capture_output=True, timeout=30)
         return {"status": "cleaned_up", "technique": technique_id}
     except subprocess.TimeoutExpired:
         return {"status": "cleanup_timeout"}
