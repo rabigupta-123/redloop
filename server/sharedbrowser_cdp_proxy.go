@@ -107,8 +107,8 @@ func (p *cdpProxy) authenticate(r *http.Request) (token, holder, restPath string
 			token = trimmed
 			restPath = "/"
 		}
-	} else if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
-		token = strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
+	} else if tok, ok := bearerToken(r.Header.Get("Authorization")); ok {
+		token = tok
 		restPath = path
 	}
 	if token == "" {

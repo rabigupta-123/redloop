@@ -301,9 +301,19 @@ func (s *Server) approver(r *http.Request) string {
 // while a bearer token is put there by the caller. The console sends the bearer
 // header on every API call; its artex_token cookie only tells the Next.js
 // route guard (web/src/proxy.ts) that a login happened.
+// bearerToken parses an RFC 7235 Authorization header for the Bearer scheme
+// case-insensitively (e.g. "Bearer <tok>" or "bearer <tok>").
+func bearerToken(h string) (string, bool) {
+	const prefix = "bearer "
+	if len(h) < len(prefix) || !strings.EqualFold(h[:len(prefix)], prefix) {
+		return "", false
+	}
+	return strings.TrimSpace(h[len(prefix):]), true
+}
+
 func extractToken(r *http.Request) string {
-	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
-		return strings.TrimPrefix(h, "Bearer ")
+	if tok, ok := bearerToken(r.Header.Get("Authorization")); ok {
+		return tok
 	}
 	return ""
 }
