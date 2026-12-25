@@ -30,7 +30,7 @@ add it later in the UI.
 
 ```bash
 git clone https://github.com/rabigupta-123/redloop.git
-cd RedLoop
+cd redloop
 ./install.sh
 ```
 
@@ -41,19 +41,19 @@ Open <http://localhost:8787>. On the first visit, `/setup` asks for the one-time
 at startup:
 
 ```bash
-docker compose logs artex | grep "Setup token"
+docker compose logs redloop | grep "Setup token"
 ```
 
 ## Option 2: Docker Compose manual
 
 ```bash
 git clone https://github.com/rabigupta-123/redloop.git
-cd RedLoop
+cd redloop
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
 # (openssl rand -hex 32)
 docker compose up -d --build
-docker compose logs artex | grep "Setup token"
+docker compose logs redloop | grep "Setup token"
 ```
 
 Open <http://localhost:8787>, paste the setup token, then choose the console password.
@@ -62,7 +62,7 @@ Check the stack:
 
 ```bash
 docker compose ps
-docker compose port artex 8787
+docker compose port redloop 8787
 curl -sS http://127.0.0.1:8787/api/health
 ```
 
@@ -72,13 +72,13 @@ curl -sS http://127.0.0.1:8787/api/health
 ### Docker Desktop on Windows and macOS
 
 Docker Desktop serves host bind mounts in a way that defeats the agent isolation self-test, so the
-`artex` container can restart in a loop with `self-test failed`. Layer the named-volume file:
+`redloop` container can restart in a loop with `self-test failed`. Layer the named-volume file:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d --build
 ```
 
-Use the same `-f` pair for later commands (`logs`, `up -d artex`, `down`). Docker Engine inside WSL2
+Use the same `-f` pair for later commands (`logs`, `up -d redloop`, `down`). Docker Engine inside WSL2
 with the repository under `/mnt/c` has the same problem: use the overlay or move the checkout to the
 WSL2 native filesystem. See the README section
 [Docker Desktop on Windows and macOS](README.md#docker-desktop-on-windows-and-macos) for the
@@ -101,7 +101,7 @@ ARTEX_BIND_ADDR=0.0.0.0
 ```
 
 ```bash
-docker compose up -d artex
+docker compose up -d redloop
 ```
 
 Only expose it behind a firewall or a reverse proxy. The setup token protects the first-run claim,
@@ -119,15 +119,15 @@ not the console afterwards.
 
 ### `http://localhost:8787` does not answer
 
-1. `docker compose ps` must show `postgres` and `artex` as running, not restarting.
-2. `docker compose port artex 8787` must show a mapping. If it prints nothing, you started the wrong
+1. `docker compose ps` must show `postgres` and `redloop` as running, not restarting.
+2. `docker compose port redloop 8787` must show a mapping. If it prints nothing, you started the wrong
    Compose file or an override removed the ports.
 3. `curl -sS http://127.0.0.1:8787/api/health` on the Docker host. If it returns `{"ok":true}`, RedLoop
    is up and the problem is networking or the browser.
-4. Read the startup log: `docker compose logs --tail=120 artex`. Do not share the setup token.
+4. Read the startup log: `docker compose logs --tail=120 redloop`. Do not share the setup token.
 5. If the browser is not on the Docker host, see [Access from another machine](#access-from-another-machine).
 
-### The `artex` container restarts in a loop
+### The `redloop` container restarts in a loop
 
 Look for `self-test failed` or `crash` in the logs. On Docker Desktop, or with Docker Engine inside
 WSL2 on `/mnt/c`, use the [Desktop overlay](#docker-desktop-on-windows-and-macos). On native Linux,
@@ -187,7 +187,7 @@ Stop the process using the port (`ss -ltnp | grep 8787`) or change the host side
 The token is printed at startup. Read it again from the current container log:
 
 ```bash
-docker compose logs artex | grep -i "setup token"
+docker compose logs redloop | grep -i "setup token"
 ```
 
 If the first-run setup is already complete, use the console password instead. Restarting the stack

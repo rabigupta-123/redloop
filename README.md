@@ -48,7 +48,7 @@ justify it, and every autonomous action passes through scope rules, approval gat
 
 ```bash
 git clone https://github.com/rabigupta-123/redloop.git
-cd RedLoop
+cd redloop
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose up -d --build    # builds from this checkout, starts PostgreSQL
 ```
@@ -57,12 +57,12 @@ Open **http://localhost:8787**. On the first visit `/setup` asks for the one-tim
 printed at startup:
 
 ```bash
-docker compose logs artex | grep "Setup token"
+docker compose logs redloop | grep "Setup token"
 ```
 
 > **On Docker Desktop for Windows or macOS**, add the Desktop overlay so agent isolation holds:
 > `docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d --build`. Without it the
-> `artex` container crash-loops on the isolation self-test. See
+> `redloop` container crash-loops on the isolation self-test. See
 > [Docker Desktop on Windows and macOS](#docker-desktop-on-windows-and-macos).
 
 > Multi-arch release images (`linux/amd64`, `linux/arm64`) are published to GitHub Container
@@ -340,7 +340,7 @@ worker remains confined to the intent it claimed.
 
 ```bash
 git clone https://github.com/rabigupta-123/redloop.git
-cd RedLoop
+cd redloop
 ./install.sh
 ```
 
@@ -349,7 +349,7 @@ The script detects or installs Docker, then offers **① all-Docker** (writes `.
 embedded binary, starts it).
 
 Open **http://localhost:8787**; `/setup` asks for the one-time setup token printed at startup
-(`docker compose logs artex | grep "Setup token"`).
+(`docker compose logs redloop | grep "Setup token"`).
 
 The UI listens on `127.0.0.1` by default. To reach it from another machine (or from Windows when
 RedLoop runs inside WSL), set `ARTEX_BIND_ADDR=0.0.0.0` in `.env` (the setup token still protects the
@@ -361,7 +361,7 @@ Build from a checkout with Docker Compose:
 
 ```bash
 git clone https://github.com/rabigupta-123/redloop.git
-cd RedLoop
+cd redloop
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally ANTHROPIC_API_KEY
 docker compose up -d --build
 # → http://localhost:8787
@@ -375,7 +375,7 @@ get.docker.com include it; distro packages and Homebrew's docker CLI (Colima) ma
 
 The release workflow publishes a multi-arch image (`linux/amd64`, `linux/arm64`) to GitHub
 Container Registry on each `v*` tag, with tags `:latest`, `:v<version>`, and `:<version>`.
-v0.7.0 predates that step, so there is no `artex` package yet: until the next tagged release,
+v0.7.0 predates that step, so there is no `redloop` package yet: until the next tagged release,
 use the checkout build above, and `docker-compose.ghcr.yml` and the `docker pull` below will
 fail with `denied`. GHCR packages start private; after the first publish the package visibility
 must be set to Public, and the release workflow verifies that the image pulls anonymously and
@@ -392,7 +392,7 @@ the reachable hostname of your database server.
 docker pull rabigupta-123/redloop:latest
 
 mkdir -p data keys
-docker run -d --name artex \
+docker run -d --name redloop \
   --security-opt no-new-privileges:true \
   -p 127.0.0.1:8787:8787 \
   -p 127.0.0.1:8788:8788 \
@@ -406,7 +406,7 @@ docker run -d --name artex \
   -v "$PWD/data:/app/data" \
   -v "$PWD/keys:/app/keys" \
   rabigupta-123/redloop:latest
-# → http://localhost:8787  (docker logs artex | grep "Setup token")
+# → http://localhost:8787  (docker logs redloop | grep "Setup token")
 ```
 
 In `docker-compose.yml` and `docker-compose.ghcr.yml`, `POSTGRES_PASSWORD` is passed to RedLoop as
@@ -431,10 +431,10 @@ curl -fsSLO https://raw.githubusercontent.com/RedLoop/main/docker-compose.ghcr.y
 curl -fsSLO https://raw.githubusercontent.com/RedLoop/main/.env.example
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32)
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
-# --profile build-only also pulls artex-worker and artex-egress-proxy. The runner
+# --profile build-only also pulls redloop-worker and redloop-egress-proxy. The runner
 # starts them per task; without them the stack looks healthy but the first task fails.
 docker compose -f docker-compose.ghcr.yml up -d
-# → http://localhost:8787  (docker compose -f docker-compose.ghcr.yml logs artex | grep "Setup token")
+# → http://localhost:8787  (docker compose -f docker-compose.ghcr.yml logs redloop | grep "Setup token")
 ```
 
 Update the stack without a git checkout:
@@ -445,15 +445,14 @@ docker compose -f docker-compose.ghcr.yml up -d
 ```
 
 Pin a version with `ARTEX_IMAGE_TAG=v0.7.1` in `.env` (or `0.7.1`); unset uses `latest`. To use
-custom skills, copy them into a host directory and add `- ./skills:/app/skills` to the `artex`
+custom skills, copy them into a host directory and add `- ./skills:/app/skills` to the `redloop`
 volumes, which overrides the built-in `/app/skills`.
 
 #### Docker Desktop on Windows and macOS
 
 Docker Desktop runs containers inside a Linux VM and serves the project's `./data`, `./keys` and
 `./skills` host directories into the container as bind mounts the server cannot lock down. The
-agent-isolation self-test (the fail-closed privilege drop) then refuses to start, so the `artex`
-container crash-loops at startup with `self-test failed ... Bash can create files in /app/data`. At
+agent-isolation self-test (the fail-closed privilege drop) then refuses to start, so the `redloop` container crash-loops at startup with `self-test failed ... Bash can create files in /app/data`. At
 startup the server runs as root and `chown`/`chmod`s those paths so the uid-10001 agent executor
 cannot write to them; on Docker Desktop it cannot: Windows/WSL forces the bind mount world-writable
 (`0777`) and ignores `chown`/`chmod`, while macOS serves it as a `fakeowner` filesystem that reports
@@ -470,9 +469,9 @@ encrypted secrets, seed the named `keys` and `data` volumes **before the first `
 an empty `keys` volume:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml create artex
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./keys/. artex:/app/keys
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./data/. artex:/app/data
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml create redloop
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./keys/. redloop:/app/keys
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./data/. redloop:/app/data
 ```
 
 Then start the stack:
@@ -483,16 +482,16 @@ docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d --build
 docker compose -f docker-compose.ghcr.yml -f docker-compose.desktop.yml up -d
 ```
 
-Keep the same `-f` pair for every later `docker compose` command (`logs`, `up -d artex`, `down`,
+Keep the same `-f` pair for every later `docker compose` command (`logs`, `up -d redloop`, `down`,
 `cp`): `-f docker-compose.yml -f docker-compose.desktop.yml` for local builds, or
 `-f docker-compose.ghcr.yml -f docker-compose.desktop.yml` when running the prebuilt GHCR image. The
 named volumes persist across rebuilds, but `data` and `keys` are no longer directly browsable at the
 project path — inspect or back them up with
-`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp artex:/app/data ./data` (and
+`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp redloop:/app/data ./data` (and
 the same for `/app/keys`, substituting `-f docker-compose.ghcr.yml` for GHCR). `/app/skills` is seeded
 from the image's baked skills the first time the volume is created; with a local checkout you can
 refresh it with
-`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./skills/. artex:/app/skills`,
+`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./skills/. redloop:/app/skills`,
 while GHCR-only installs without a checkout can either stop the stack (`down`) and remove the
 `skills` volume so the next start re-seeds built-in skills from the new image, or bind-mount a host
 directory of custom skills. **Native-Linux installs on a Linux filesystem do not need this overlay**
@@ -518,7 +517,7 @@ docker compose -f docker-compose.yml -f docker-compose.ghidra.yml up -d
 
 The opt-in overlay starts the digest-pinned `ghidra-headless-rest` image on an isolated
 `internal: true` Compose network (no host port, no outbound egress, `read_only`, `cap_drop: ALL`,
-`no-new-privileges`, `pids_limit`/`mem_limit`/`cpus`) and attaches `artex` to both `default` and
+`no-new-privileges`, `pids_limit`/`mem_limit`/`cpus`) and attaches `redloop` to both `default` and
 `ghidra-internal` (`ARTEX_GHIDRA_URL=http://ghidra:9090`). Without the overlay nothing changes and
 the tools report that the service is not configured. See [`docs/ghidra.md`](docs/ghidra.md) for the
 trust boundary, tool list, resource use and troubleshooting.
@@ -526,19 +525,19 @@ trust boundary, tool list, resource use and troubleshooting.
 ### Option 3: prebuilt binaries (Releases)
 
 Download the zip for your platform from [Releases](https://github.com/rabigupta-123/redloop/releases). It
-contains `artex`, `start.sh` (`start.bat` on Windows), `skills/` and `config.example.json`:
+contains `redloop`, `start.sh` (`start.bat` on Windows), `skills/` and `config.example.json`:
 
 ```bash
 cp config.example.json config.json   # fill in the database connection
 ./start.sh                           # → http://localhost:8787
 ```
 
-Start with `start.sh` / `start.bat`, not `./artex`: it is a daemon script that restarts the process
-after a backoff. To keep it in the background: `nohup ./start.sh >artex.log 2>&1 &`.
+Start with `start.sh` / `start.bat`, not `./redloop`: it is a daemon script that restarts the process
+after a backoff. To keep it in the background: `nohup ./start.sh >redloop.log 2>&1 &`.
 
 #### Verifying a release
 
-Each release attaches `SHA256SUMS` and a CycloneDX SBOM, `artex-<tag>.cdx.json` (Go modules in the
+Each release attaches `SHA256SUMS` and a CycloneDX SBOM, `redloop-<tag>.cdx.json` (Go modules in the
 linux/amd64 binary, the frontend `package-lock.json`, `go.mod`/`go.sum`), next to the zips. The zips
 also carry a GitHub build provenance attestation. Releases published before this was added have
 neither.
@@ -568,7 +567,7 @@ amd64/arm64, macOS amd64/arm64 and Windows amd64 by default:
 
 ```bash
 ./build.sh --release
-# output: dist/artex-<version>-*.zip
+# output: dist/redloop-<version>-*.zip
 
 ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 ./build.sh --target linux/amd64 --upx
@@ -737,11 +736,11 @@ Configure the connection with either a full connection string or individual part
 
 To run RedLoop against an external PostgreSQL server with Docker Compose, remove the `postgres`
 service, the `depends_on` block, and the `pgdata` volume from `docker-compose.yml`, and point
-`artex` at your database:
+`redloop` at your database:
 
 ```yaml
 services:
-  artex:
+  redloop:
     image: rabigupta-123/redloop:latest
     security_opt:
       - "no-new-privileges:true"
@@ -890,7 +889,7 @@ scripts/backup.sh --keep 7             # db only, keep 7
 
 > **With `docker-compose.desktop.yml` (named volumes):** `--with-data` archives the host `./data`
 > directory, not the Docker-managed `data` volume. Back up the named volume directly via
-> `docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp artex:/app/data ./data`
+> `docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp redloop:/app/data ./data`
 > (use `-f docker-compose.ghcr.yml -f docker-compose.desktop.yml` for GHCR), or archive it with
 > `docker run --rm -v <project>_data:/from:ro -v "$PWD/backups":/to alpine tar -czf /to/artex-data.tar.gz -C /from .`
 > (where `<project>_data` is the Compose project's `data` volume — inspect volume names with
@@ -934,7 +933,7 @@ Daily cron example (03:20, operator crontab):
 > upgrades the same way, but the `skills` volume is seeded from the image only when it is first
 > created, so a newer image's updated built-in skills do not reach an existing volume. After
 > upgrading, either refresh it from a local checkout with `docker compose -f docker-compose.yml -f
-> docker-compose.desktop.yml cp ./skills/. artex:/app/skills`, or — for GHCR installs without a
+> docker-compose.desktop.yml cp ./skills/. redloop:/app/skills`, or — for GHCR installs without a
 > checkout — stop the stack first (`docker compose -f docker-compose.ghcr.yml -f
 > docker-compose.desktop.yml down`, or `-f docker-compose.yml` for local builds) before removing the
 > volume (`docker volume rm <project>_skills`, checking the project's volume name via `docker compose ... config --volumes` / `docker volume ls`) so the next start re-seeds built-in skills from the new
@@ -964,21 +963,21 @@ Your data is unaffected: `./data`, the `pgdata` volume and `./skills` are not pa
 #### Option 1: one-click update script
 
 ```bash
-cd RedLoop
+cd redloop
 ./update.sh
 ```
 
-The script optionally `git pull`s, then offers **① Docker update** (`docker compose build artex` →
-`docker compose up -d artex`) or **② local build update** (rebuild the frontend static assets, then
-recompile `./artex`; restart the process for it to take effect).
+The script optionally `git pull`s, then offers **① Docker update** (`docker compose build redloop` →
+`docker compose up -d redloop`) or **② local build update** (rebuild the frontend static assets, then
+recompile `./redloop`; restart the process for it to take effect).
 
 #### Option 2: Docker (Compose or GHCR image)
 
 ```bash
-cd RedLoop
+cd redloop
 git pull
-docker compose build artex
-docker compose up -d artex
+docker compose build redloop
+docker compose up -d redloop
 docker image prune -f            # optional
 ```
 
@@ -993,7 +992,7 @@ docker compose -f docker-compose.ghcr.yml up -d
 
 #### Option 3: prebuilt binaries
 
-Download the new zip, stop the old process, overwrite `artex` and `skills/` (keep `config.json` and
+Download the new zip, stop the old process, overwrite `redloop` and `skills/` (keep `config.json` and
 `data/`), then restart:
 
 ```bash
@@ -1187,7 +1186,7 @@ using this project means you have read, understood and agreed to all of the abov
 
 > **Breaking change:** `ARTEX_SANDBOX` defaults to `required`. Agent commands
 > (`Bash`, shell, custom command/script tools) execute inside disposable per-task
-> `artex-worker` containers via `artex-runner` rather than on the panel container.
+> `redloop-worker` containers via `artex-runner` rather than on the panel container.
 > If `artex-runner` is unavailable, RedLoop refuses to start tasks and pauses
 > running tasks with no local fallback. To explicitly opt out for local
 > development, set `ARTEX_SANDBOX=off` (logs a loud startup banner and writes
@@ -1206,8 +1205,8 @@ Manual, from a source checkout:
 
 ```bash
 # Put ARTEX_RUNNER_TOKEN=$(openssl rand -hex 32) in .env once.
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose build redloop artex-runner
+docker compose --profile build-only build redloop-worker redloop-egress-proxy
 docker compose up -d
 ```
 
