@@ -1,22 +1,38 @@
 <div align="center">
 
-<img src="web/public/logo.png" width="110" alt="RedLoop logo" />
+<img src="web/public/logo.png" width="120" alt="RedLoop logo" />
 
-# RedLoop Cybersecurity — Autonomous Pentesting Agent
+# RedLoop Cybersecurity — Autonomous Pentesting Platform
 
-**Autonomous penetration testing that keeps its receipts.**
+**Autonomous penetration testing, bug hunting, and vulnerability intelligence that keeps its receipts.**
 
-Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A planner explores, **30 autonomous & specialist agents** (including **Bug Hunter**, **RedLoop Brain**, **Autonomous Pentester**, **Swarm Orchestrator**, **Escalation Hunter**, and 14 WSTG specialists) run real tools across **1,093 cybersecurity skills** and **1,032 integrated tools**, and every finding stays bound to the assets and HTTP traffic that prove it.
+[![CI](https://github.com/rabigupta-123/redloop/actions/workflows/ci.yml/badge.svg)](https://github.com/rabigupta-123/redloop/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/rabigupta-123/redloop/actions/workflows/codeql.yml/badge.svg)](https://github.com/rabigupta-123/redloop/actions/workflows/codeql.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+[![Go](https://img.shields.io/badge/Backend-Go-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Next.js](https://img.shields.io/badge/Frontend-Next.js-000000?logo=nextdotjs&logoColor=white)](web/package.json)
 
-[Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
+Self-hosted multi-agent offensive security platform built and maintained by **RedLoop (`rabigupta-123`)**. A planner decomposes goals into intents, **30 autonomous & specialist agents** execute real tools across **1,093 cybersecurity skills** and **1,032 integrated tools**, and every finding stays bound to the assets and captured HTTP traffic that prove it.
+
+[Quick start](#quick-start) · [Install guide](INSTALL.md) · [Platform highlights](#platform-highlights) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
 </div>
 
 ---
 
-> **About & Ownership:** Official **RedLoop Cybersecurity** repository maintained by **rabigupta-123** (`https://github.com/rabigupta-123/redloop`).
->
-> **RedLoop Brain (`/function/brain`):** Built-in vulnerability intelligence mapping disclosed bug-bounty reports, CWE weaknesses, exploit/payload patterns, and remediation playbooks directly inside the console and agent runtime.
+## Platform highlights
+
+| Capability | Scale & Details |
+| --- | --- |
+| **Specialist Agents** | **30** autonomous & specialist agents (`redloop_autonomous`, `redloop_swarm`, `redloop_arsenal`, `redloop_darkops`, `redloop_gpt_advisor`, Bug Hunter, Escalation Hunter, 14 WSTG specialists, and more) |
+| **Cybersecurity Skills** | **1,093** domain skills covering web, API, bug bounty, Active Directory, cloud, Web3, reverse engineering, and red-team playbooks |
+| **Integrated Tools** | **1,032** offensive, recon, SAST, binary analysis, and validation tools — all enabled across every agent |
+| **RedLoop Brain** | Built-in vulnerability intelligence (`/function/brain`) mapping disclosed bug-bounty reports, CWE weaknesses, exploit patterns, and remediation playbooks |
+| **Dual Knowledge Graphs** | Shared **Asset Graph** (what exists) + per-task **Exploration Graph** (what was tried and proven), linked by anchors |
+| **Evidence & Traffic** | Recording MITM proxy (`:8788`), HTTP Repeater, browser capture extension, and Ghidra static binary analysis |
+| **Execution Isolation** | Disposable per-task `redloop-worker` containers with egress allowlist proxy and multi-LLM worker rotation |
+
+> **Ownership & Notice:** Official **RedLoop Cybersecurity** repository by **rabigupta-123** ([github.com/rabigupta-123/redloop](https://github.com/rabigupta-123/redloop)) — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ![RedLoop Setup & Console](screenshots/redloop-setup.png)
 
@@ -1121,14 +1137,7 @@ Operational security properties:
 
 ## About this project
 
-This repository is the actively maintained community continuation of RedLoop, originally by [Autumn-27](https://github.com/Autumn-27). It diverges from the original with its own features and fixes, tracked in [CHANGELOG.md](CHANGELOG.md), under the same AGPL-3.0 license. The original repository is no longer public, so the link points to the author profile.
-
----
-
-## References and prior art
-
-- [Cairn](https://github.com/oritera/Cairn)
-- Approval-details UI inspired by [AegisHook](https://github.com/RuoJi6/AegisHook)
+**RedLoop** is developed and maintained by **rabigupta-123** (`https://github.com/rabigupta-123/redloop`) as an end-to-end, self-hosted autonomous penetration testing, bug hunting, and security intelligence platform under the AGPL-3.0 license. Release history is tracked in [CHANGELOG.md](CHANGELOG.md), and copyright/attribution details are recorded in [NOTICE](NOTICE).
 
 ---
 
