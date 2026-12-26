@@ -1137,7 +1137,11 @@ Operational security properties:
 
 ## About this project
 
-**RedLoop** is developed and maintained by **rabigupta-123** (`https://github.com/rabigupta-123/redloop`) as an end-to-end, self-hosted autonomous penetration testing, bug hunting, and security intelligence platform under the AGPL-3.0 license. Release history is tracked in [CHANGELOG.md](CHANGELOG.md), and copyright/attribution details are recorded in [NOTICE](NOTICE).
+**RedLoop Cybersecurity** is an open-source, self-hosted autonomous penetration testing platform developed and maintained by **rabigupta-123** ([github.com/rabigupta-123/redloop](https://github.com/rabigupta-123/redloop)).
+
+The platform combines a goal-driven planner, 30 autonomous and specialist agents, 1,093 cybersecurity skills, and 1,032 integrated tools to perform authorized security assessments. It connects findings with target assets and captured HTTP evidence, while scope controls, approval gates, budgets, and isolated execution keep operator oversight at the center of every assessment.
+
+RedLoop is distributed under the [GNU Affero General Public License v3.0](LICENSE). Release history is tracked in [CHANGELOG.md](CHANGELOG.md), and copyright and attribution details are recorded in [NOTICE](NOTICE).
 
 ---
 
