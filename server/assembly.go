@@ -271,6 +271,7 @@ func seedPrompts(pg *db.DB) {
 	seedRedLoopSpecialistAgents(pg)
 	seedRedLoopBugHunterAgent(pg)
 	seedRedLoopBrainAgent(pg)
+	seedRedLoopBatch8Agents(pg)
 }
 
 // wireTools seeds the built-in tool catalog (idempotent, first-insert only so page
@@ -310,6 +311,7 @@ func wireTools(pg *db.DB, domainReg map[string]actool.CoreTool) {
 	seedRedLoopBHToolCatalog(pg)
 	seedRedLoopHXToolCatalog(pg)
 	seedRedLoopBrainTools(pg)
+	seedRedLoopBatch8Tools(pg)
 	// bashInteractiveShellNote is appended to Bash's description ONLY for agents whose
 	// interactive_shell is on, so Bash points at shell_open for interactive programs
 	// without ever referencing a tool that isn't injected (§14.1/§14.2).

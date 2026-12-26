@@ -6,7 +6,7 @@
 
 **Autonomous penetration testing that keeps its receipts.**
 
-Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A planner explores, **25 autonomous & specialist agents** (including **Bug Hunter**, **RedLoop Brain**, **Escalation Hunter**, and 14 WSTG specialists) run real tools across **1,012 cybersecurity skills** and **996 integrated tools**, and every finding stays bound to the assets and HTTP traffic that prove it.
+Self-hosted multi-agent offensive security by **RedLoop (`rabigupta-123`)**. A planner explores, **30 autonomous & specialist agents** (including **Bug Hunter**, **RedLoop Brain**, **Autonomous Pentester**, **Swarm Orchestrator**, **Escalation Hunter**, and 14 WSTG specialists) run real tools across **1,093 cybersecurity skills** and **1,032 integrated tools**, and every finding stays bound to the assets and HTTP traffic that prove it.
 
 [Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
