@@ -2826,5 +2826,6 @@
   "Target-gate status is unavailable. Check task settings before proceeding.": "O status da aprovação de alvos está indisponível. Verifique as configurações das tarefas antes de continuar.",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
   "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
-  "Brain": "Brain"
+  "Brain": "Brain",
+  "Auto-detected provider: {provider}": "Provedor detectado automaticamente: {provider}"
 }

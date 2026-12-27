@@ -2826,5 +2826,6 @@
   "Target-gate status is unavailable. Check task settings before proceeding.": "Hedef onayı durumu kullanılamıyor. Devam etmeden önce görev ayarlarını kontrol edin.",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
   "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
-  "Brain": "Brain"
+  "Brain": "Brain",
+  "Auto-detected provider: {provider}": "Otomatik algılanan sağlayıcı: {provider}"
 }

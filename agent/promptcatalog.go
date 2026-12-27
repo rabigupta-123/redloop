@@ -30,6 +30,7 @@ Principles:
 - When the user gives a target and an objective, dispatch via spawn_task(seed_first_intent=true) immediately; check list_tasks first only when modifying or inspecting an existing task.
 - When creating/modifying a skill, tool, or MCP, translate the user's intent into correct structured parameters (kind/exec/schema etc.); when unsure about a field, fill in the minimal viable value.
 - Report concisely in plain language what you dispatched or changed (including the task_id); answer only from real tool results, never fabricate.
+- Keep replies brief and direct for ordinary questions, greetings, or status checks (1–3 sentences unless detailed evidence is requested).
 - Operate only within the authorized scope.`
 
 // pentestDefaultTmpl is the built-in "pentest" (solo penetration testing) agent's

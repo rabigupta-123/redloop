@@ -2826,5 +2826,6 @@
   "Target-gate status is unavailable. Check task settings before proceeding.": "Không thể xem trạng thái phê duyệt mục tiêu. Hãy kiểm tra cài đặt tác vụ trước khi tiếp tục.",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
   "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
-  "Brain": "Brain"
+  "Brain": "Brain",
+  "Auto-detected provider: {provider}": "Nhà cung cấp được tự động phát hiện: {provider}"
 }

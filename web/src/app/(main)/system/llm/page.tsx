@@ -65,6 +65,83 @@ const THINKING_TYPES: { value: string; label: string }[] = [
   { value: "disabled", label: t("Disabled") },
   { value: "enabled", label: t("Enabled") },
 ];
+const API_KEY_PRESETS: Array<{
+  prefix: string;
+  label: string;
+  displayLabel: string;
+  format: ProfileFormat;
+  compatPreset: boolean;
+  baseUrl: string;
+  model: string;
+  cw: string;
+}> = [
+  {
+    prefix: "gsk_",
+    label: "Groq",
+    displayLabel: "Groq (OpenAI-compatible)",
+    format: "openai",
+    compatPreset: true,
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "openai/gpt-oss-120b",
+    cw: "128",
+  },
+  {
+    prefix: "nvapi-",
+    label: "NVIDIA NIM",
+    displayLabel: "NVIDIA NIM (OpenAI-compatible)",
+    format: "openai",
+    compatPreset: true,
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    cw: "128",
+  },
+  {
+    prefix: "sk-ant-",
+    label: "Anthropic",
+    displayLabel: "Anthropic",
+    format: "anthropic",
+    compatPreset: false,
+    baseUrl: "https://api.anthropic.com",
+    model: "claude-sonnet-4-20250514",
+    cw: "200",
+  },
+  {
+    prefix: "sk-or-v1-",
+    label: "OpenRouter",
+    displayLabel: "OpenRouter (OpenAI-compatible)",
+    format: "openai",
+    compatPreset: true,
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "anthropic/claude-sonnet-4",
+    cw: "200",
+  },
+  {
+    prefix: "AIza",
+    label: "Google Gemini",
+    displayLabel: "Google Gemini (OpenAI-compatible)",
+    format: "openai",
+    compatPreset: true,
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-flash",
+    cw: "1000",
+  },
+  {
+    prefix: "sk-",
+    label: "OpenAI",
+    displayLabel: "OpenAI",
+    format: "openai",
+    compatPreset: false,
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o",
+    cw: "128",
+  },
+];
+
+function detectProviderFromAPIKey(rawKey: string) {
+  const k = rawKey.trim();
+  return API_KEY_PRESETS.find((p) => k.startsWith(p.prefix)) ?? null;
+}
+
 // Which request field name carries the output cap (only meaningful for the openai format). NONE ↔ "" shares the same sentinel conversion.
 const MAX_TOKENS_FIELDS: { value: string; label: string }[] = [
   { value: NONE, label: t("max_tokens (default)") },
@@ -619,7 +696,10 @@ function ProfileSheet({
                   // remembered only for the placeholder and the hint below.
                   const preset = v === OPENAI_COMPATIBLE_PRESET;
                   const nextFormat = preset ? "openai" : (v as ProfileFormat);
-                  const patch: Partial<Omit<ProfileForm, "customHeaders" | "clearCustomHeaders">> = { compatPreset: preset, format: nextFormat };
+                  const patch: Partial<Omit<ProfileForm, "customHeaders" | "clearCustomHeaders">> = {
+                    compatPreset: preset,
+                    format: nextFormat,
+                  };
                   if (nextFormat === "ollama") {
                     if (!baseUrl.trim()) patch.baseUrl = "http://host.docker.internal:11434/v1";
                     if (!model.trim()) patch.model = "qwen2.5-coder:14b";
@@ -816,16 +896,8 @@ function ProfileSheet({
               value={apiKey}
               onChange={(e) => {
                 const val = e.target.value;
-                const k = val.trim();
                 const patch: Partial<Omit<ProfileForm, "customHeaders" | "clearCustomHeaders">> = { apiKey: val };
-                const detected =
-                  k.startsWith("gsk_") ? { label: "Groq", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", cw: "128" }
-                  : k.startsWith("nvapi-") ? { label: "NVIDIA NIM", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", cw: "128" }
-                  : k.startsWith("sk-ant-") ? { label: "Anthropic", format: "anthropic" as ProfileFormat, compatPreset: false, baseUrl: "https://api.anthropic.com", model: "claude-sonnet-4-20250514", cw: "200" }
-                  : k.startsWith("sk-or-v1-") ? { label: "OpenRouter", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://openrouter.ai/api/v1", model: "anthropic/claude-sonnet-4", cw: "200" }
-                  : k.startsWith("AIza") ? { label: "Google Gemini", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", cw: "1000" }
-                  : k.startsWith("sk-") ? { label: "OpenAI", format: "openai" as ProfileFormat, compatPreset: false, baseUrl: "https://api.openai.com/v1", model: "gpt-4o", cw: "128" }
-                  : null;
+                const detected = detectProviderFromAPIKey(val);
                 if (detected) {
                   patch.format = detected.format;
                   patch.compatPreset = detected.compatPreset;
@@ -845,17 +917,11 @@ function ProfileSheet({
               data-lpignore="true"
             />
             {(() => {
-              const k = apiKey.trim();
-              const label =
-                k.startsWith("gsk_") ? "Groq (OpenAI-compatible)"
-                : k.startsWith("nvapi-") ? "NVIDIA NIM (OpenAI-compatible)"
-                : k.startsWith("sk-ant-") ? "Anthropic"
-                : k.startsWith("sk-or-v1-") ? "OpenRouter (OpenAI-compatible)"
-                : k.startsWith("AIza") ? "Google Gemini (OpenAI-compatible)"
-                : k.startsWith("sk-") ? "OpenAI"
-                : null;
-              return label ? (
-                <p className="text-muted-foreground text-xs">{t("Auto-detected provider: {provider}", { provider: label })}</p>
+              const detected = detectProviderFromAPIKey(apiKey);
+              return detected ? (
+                <p className="text-muted-foreground text-xs">
+                  {t("Auto-detected provider: {provider}", { provider: detected.displayLabel })}
+                </p>
               ) : null;
             })()}
           </div>

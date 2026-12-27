@@ -2826,5 +2826,6 @@
   "Target-gate status is unavailable. Check task settings before proceeding.": "目标审批状态暂时不可用。继续之前请检查任务设置。",
   "RedLoop Cybersecurity — Autonomous Pentesting Agent": "RedLoop Cybersecurity — Autonomous Pentesting Agent",
   "RedLoop Cybersecurity Autonomous Pentesting Agent": "RedLoop Cybersecurity Autonomous Pentesting Agent",
-  "Brain": "Brain"
+  "Brain": "Brain",
+  "Auto-detected provider: {provider}": "自动识别的提供商：{provider}"
 }
