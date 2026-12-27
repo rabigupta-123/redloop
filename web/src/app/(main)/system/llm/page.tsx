@@ -126,6 +126,16 @@ const API_KEY_PRESETS: Array<{
     cw: "1000",
   },
   {
+    prefix: "AQ.",
+    label: "Google Gemini",
+    displayLabel: "Google Gemini (OpenAI-compatible)",
+    format: "openai",
+    compatPreset: true,
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-flash",
+    cw: "1000",
+  },
+  {
     prefix: "sk-",
     label: "OpenAI",
     displayLabel: "OpenAI",

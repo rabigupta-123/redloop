@@ -2658,7 +2658,7 @@ func (g *modelURLGuard) validateURL(ctx context.Context, rawURL, role string) (*
 		return nil, &modelURLRefusalError{msg: fmt.Sprintf("invalid %s URL host", role)}
 	}
 	hostPort := net.JoinHostPort(normHost, strconv.Itoa(port))
-	allowPrivate := g.privateEndpoints[hostPort]
+	allowPrivate := g.privateEndpoints[hostPort] || (normHost == "host.docker.internal" && port == 11434)
 
 	if kind == intercept.TargetIP {
 		addr, err := netip.ParseAddr(normHost)

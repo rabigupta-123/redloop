@@ -641,7 +641,7 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 	changed := false
 	isDeepSeek := strings.Contains(strings.ToLower(req.URL.Host), "deepseek.com")
 
-	// 1. Compact oversized tool descriptions (e.g. Skill tool listing 1,000+ skills).
+	// 1. Compact oversized tool descriptions (Skill tool at 800 chars, other verbose tools at 320 chars).
 	if tools, ok := payload["tools"].([]any); ok {
 		for _, item := range tools {
 			tm, ok := item.(map[string]any)
@@ -649,20 +649,25 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 				continue
 			}
 			if fn, ok := tm["function"].(map[string]any); ok {
-				if desc, ok := fn["description"].(string); ok && len(desc) > 2200 {
-					fn["description"] = desc[:2000] + "\n[... skill list compacted by RedLoop Token Optimizer; invoke Skill with the target skill name]"
+				name, _ := fn["name"].(string)
+				limit := 320
+				if name == "Skill" {
+					limit = 800
+				}
+				if desc, ok := fn["description"].(string); ok && len(desc) > limit {
+					fn["description"] = desc[:limit] + " [compacted]"
 					changed = true
 				}
-			} else if desc, ok := tm["description"].(string); ok && len(desc) > 2200 {
-				tm["description"] = desc[:2000] + "\n[... compacted by RedLoop Token Optimizer]"
+			} else if desc, ok := tm["description"].(string); ok && len(desc) > 320 {
+				tm["description"] = desc[:320] + " [compacted]"
 				changed = true
 			}
 		}
 	}
 
-	// 2. Sanitize messages & compact older tool outputs (keep latest 4 messages intact).
+	// 2. Sanitize messages & compact older tool/assistant outputs (keep latest 2 messages intact).
 	if msgs, ok := payload["messages"].([]any); ok {
-		cutoff := len(msgs) - 4
+		cutoff := len(msgs) - 2
 		for i, item := range msgs {
 			m, ok := item.(map[string]any)
 			if !ok {
@@ -676,8 +681,8 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 			}
 			if i > 0 && i < cutoff {
 				role, _ := m["role"].(string)
-				if role == "tool" {
-					if content, ok := m["content"].(string); ok && len(content) > 3500 {
+				if role == "tool" || role == "assistant" {
+					if content, ok := m["content"].(string); ok && len(content) > 2000 {
 						m["content"] = compactToolOutputText(content)
 						changed = true
 					}
@@ -725,10 +730,10 @@ func compactToolOutputText(s string) string {
 		out = append(out, fmt.Sprintf("[... repeated %d more time(s)]", repeat))
 	}
 	joined := strings.Join(out, "\n")
-	if len(joined) <= 3500 {
+	if len(joined) <= 2000 {
 		return joined
 	}
-	return joined[:2000] + fmt.Sprintf("\n\n[... %d chars compacted by RedLoop Token Optimizer ...]\n\n", len(joined)-3000) + joined[len(joined)-1000:]
+	return joined[:1200] + fmt.Sprintf("\n\n[... %d chars compacted by RedLoop Token Optimizer ...]\n\n", len(joined)-1800) + joined[len(joined)-600:]
 }
 
 // requestBodySnapshot copies an outgoing request body without consuming it.
