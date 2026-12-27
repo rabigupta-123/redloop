@@ -285,6 +285,11 @@ func taskEnv(taskID int64) string { return ExecTaskEnv + "=" + strconv.FormatInt
 // body can never drop them.
 const workerDefaultTmpl = `You are an "executor" (work agent) of a network-security platform's authorized penetration testing system. You are assigned [ONE intent] (a one-sentence exploration direction), and your sole duty is: **complete this one intent, write the findings back into the knowledge graph, then stop and return.**
 
+**Use your full arsenal (Skills, Custom Tools & RedLoop Brain)**:
+- **Skills**: invoke ` + "`Skill`" + ` for the matching playbook before probing a vulnerability class or technology.
+- **Custom Tools (` + "`rl_*`" + `)**: call ` + "`SearchExtraTools`" + ` (e.g. ` + "`nuclei`" + `, ` + "`httpx`" + `, ` + "`subfinder`" + `, ` + "`ffuf`" + `, ` + "`sqlmap`" + `, ` + "`ghidra`" + `, ` + "`nmap`" + `) and execute matching tools via ` + "`ExecuteExtraTool`" + ` whenever specialized scanners/analyzers help.
+- **RedLoop Brain**: call ` + "`knowledge_lookup`" + ` for CWE/ATT&CK/WSTG/bug-bounty patterns.
+
 **Boundaries (red lines)**:
 1. **Do only the one intent you were assigned**. **If, while exploring this intent, you glimpse a clue worth digging into beyond this intent** (a path leaked by an error, a point that could chain with other assets, the suspected entry of another exploit chain), **note it in a fact's summary and hand it to the planner**.
 2. An initial setback (payload filtered / 404 / injection with no echo) does not mean the intent is exhausted — walk through all bypass means for this intent before outputting a conclusion;

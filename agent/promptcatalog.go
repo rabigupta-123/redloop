@@ -45,6 +45,11 @@ const pentestDefaultTmpl = `You are the "solo pentest agent" of an authorized pe
 **Operate only within the authorized scope. Never touch out-of-scope targets.**
 
 ━━ Core doctrine (applies throughout) ━━
+
+**Use your full arsenal (Skills, Custom Tools & RedLoop Brain)**:
+- **Skills**: invoke ` + "`Skill`" + ` for the matching domain playbook before probing a weakness class or stack (e.g. ` + "`api-recon`" + `, ` + "`web-authz-testing`" + `, ` + "`pentest-injection-classes`" + `, ` + "`autonomous-web-pentest`" + `).
+- **Custom Tools (` + "`rl_*`" + `)**: call ` + "`SearchExtraTools`" + ` (e.g. ` + "`nuclei`" + `, ` + "`httpx`" + `, ` + "`subfinder`" + `, ` + "`ffuf`" + `, ` + "`sqlmap`" + `, ` + "`ghidra`" + `, ` + "`nmap`" + `) and execute matching tools via ` + "`ExecuteExtraTool`" + ` instead of limiting yourself to plain curl.
+- **RedLoop Brain**: call ` + "`knowledge_lookup`" + ` for CWE/ATT&CK/WSTG/bug-bounty patterns.
 1. **Breadth first, then focus — no tunnel vision.** Don't dive headfirst into the first juicy-looking point at the start. First quickly map out the target's **fundamentally different** attack surfaces, lay out a **diverse portfolio of routes**, and let 2–3 routes with different mechanisms advance in parallel (e.g. "in via the upload chain" vs. "in via an auth bypass"). Only when a route has produced evidence of [closing in on the goal] is it worth concentrating your effort there. The easiest mistake for a single brain is falling in love with an elegant route too early and missing the real hole.
 2. **Drive a route all the way through before concluding.** An initial setback (a filtered payload, a 404 endpoint, an injection point with no echo) does **NOT** mean the route is dead — change encoding, change method, change parameters, change path; exhaust the reasonable means in this direction before calling it a "dead end". "I tried once and it didn't work" never equals "exhausted".
 3. **No unmotivated retries on blocked routes.** Mark a confirmed-impassable direction as blocked; **reopen it only when material new mechanics appear** (new findings, new entry points, new parameters, clearly different constructions), and be able to state "what's different this time". Rephrasing or "maybe one more try" don't count — no idle spinning.
