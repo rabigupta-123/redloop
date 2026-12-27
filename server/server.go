@@ -2194,7 +2194,7 @@ func (s *Server) seed(t *Task, text string) {
 		}
 		if !t.targetGate.Load() && s.m != nil && s.m.pg != nil && taskID > 0 {
 			_, _ = s.m.pg.Exec(
-				`UPDATE task_scope SET approved_by_operator = TRUE WHERE task_id = $1 AND source = 'auto' AND (lower(COALESCE(domain,'')) = lower($2) OR COALESCE(net::text,'') = $3)`,
+				`UPDATE task_scope SET approved_by_operator = TRUE WHERE task_id = $1 AND (lower(COALESCE(domain,'')) = lower($2) OR COALESCE(net::text,'') = $3)`,
 				taskID, host, host+"/32",
 			)
 		}
