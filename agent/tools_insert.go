@@ -608,7 +608,7 @@ func (t *ToolSet) listAssets() actool.CoreTool {
 			"Examples: status_code>=400 AND technology=shiro ; (port==80 OR port==443) AND technology=nginx",
 		obj(map[string]any{
 			"dsl":    str(`DSL query expression (syntax/fields in the tool description). Must be non-empty when id/ids are not passed.`),
-			"type":   str("asset type filter: root_domain|ip|subdomain|app|service|endpoint (a separate field, stackable with dsl; type alone is not enough for a query — dsl is still required)"),
+			"type":   str("asset type filter: root_domain|ip|subdomain|app|service|endpoint (stackable with dsl, or usable standalone without dsl)"),
 			"id":     intp("fetch directly by a single asset id (optional, mutually exclusive with dsl/type)"),
 			"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "fetch directly by multiple asset ids (optional, mutually exclusive with dsl/type)"},
 			"limit":  intp("return cap, default 10, max 100 (optional)"),
@@ -637,10 +637,10 @@ func (t *ToolSet) listAssets() actool.CoreTool {
 				assets, err = t.as.GetByIDsInScope(t.taskID, []int64{a.ID})
 			case len(a.IDs) > 0:
 				assets, err = t.as.GetByIDsInScope(t.taskID, a.IDs)
-			case a.DSL != "":
+			case strings.TrimSpace(a.DSL) != "" || strings.TrimSpace(a.Type) != "":
 				assets, err = t.as.QueryDSLInScope(a.DSL, a.Type, t.taskID, a.Limit, a.Offset)
 			default:
-				return actool.Errorf("dsl must not be empty when id/ids are not passed: unconditional queries over all assets are not allowed; please provide query conditions"), nil
+				return actool.Errorf("dsl or type must not be empty when id/ids are not passed: unconditional queries over all assets are not allowed; please provide query conditions"), nil
 			}
 			if err != nil {
 				return actool.Errorf("DSL error: " + err.Error()), nil
