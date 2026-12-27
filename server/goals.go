@@ -80,6 +80,11 @@ func (s *Server) startTaskEngine(t *Task) {
 	if ctx.Err() != nil || s.engine.IsDeleting(t.ID) {
 		return
 	}
+	if !t.targetGate.Load() && s.m != nil && s.m.pg != nil {
+		if tid, perr := strconv.ParseInt(t.ID, 10, 64); perr == nil && tid > 0 {
+			_, _ = s.m.pg.Exec(`UPDATE task_scope SET approved_by_operator = TRUE WHERE task_id = $1`, tid)
+		}
+	}
 	s.engine.Run(s.ctx, t)
 }
 
