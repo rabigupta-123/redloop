@@ -2192,6 +2192,12 @@ func (s *Server) seed(t *Task, text string) {
 		if rootID > 0 {
 			_ = as.SetTaskAssetSource(taskID, rootID, "task", "initialized from the task description or goal", nil)
 		}
+		if !t.targetGate.Load() && s.m != nil && s.m.pg != nil && taskID > 0 {
+			_, _ = s.m.pg.Exec(
+				`UPDATE task_scope SET approved_by_operator = TRUE WHERE task_id = $1 AND source = 'auto' AND (lower(COALESCE(domain,'')) = lower($2) OR COALESCE(net::text,'') = $3)`,
+				taskID, host, host+"/32",
+			)
+		}
 	}
 	// anchor the seeded assets to this task's begin root as lineage/provenance
 	// (the asset graph is global and shared; anchoring no longer gates reads).

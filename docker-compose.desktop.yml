@@ -37,10 +37,20 @@ services:
     # inherited from the base file unchanged.
     volumes:
       - data:/app/data
+      - tasks_data:/app/data/tasks
+      - egress_audit_data:/app/data/egress-audit
       - keys:/app/keys
       - skills:/app/skills
 
+  redloop-runner:
+    volumes:
+      - ${ARTEX_DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
+      - tasks_data:/app/data/tasks
+      - egress_audit_data:/app/data/egress-audit
+
 volumes:
   data:
+  tasks_data:
+  egress_audit_data:
   keys:
   skills:
