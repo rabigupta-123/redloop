@@ -75,7 +75,7 @@ if ! wait_for 10 in_4s_backoff; then
   report "three crashes did not reach the 4 s backoff"
 else
   kill -TERM "$sup"
-  if wait_for 2 sup_gone && [ "$(runs)" -eq 3 ] && grep -q '^\[artex\] stopped$' "$tmp/log"; then
+  if wait_for 2 sup_gone && [ "$(runs)" -eq 3 ] && grep -q '^\[redloop\] stopped$' "$tmp/log"; then
     echo "PASS: SIGTERM during the backoff stops the supervisor without relaunching artex"
   else
     report "SIGTERM during the backoff"
@@ -90,7 +90,7 @@ if ! wait_for 5 second_run_up; then
 else
   kill -TERM "$sup"
   if wait_for 5 sup_gone && grep -q 'run 2 got SIGTERM' "$tmp/events" 2>/dev/null \
-    && grep -q '^\[artex\] stopped$' "$tmp/log"; then
+    && grep -q '^\[redloop\] stopped$' "$tmp/log"; then
     echo "PASS: a crash is restarted and SIGTERM is forwarded to the running artex"
   else
     report "SIGTERM while artex runs"
