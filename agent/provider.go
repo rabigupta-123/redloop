@@ -564,9 +564,9 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	if t.userAgent != "" {
 		req.Header.Set("User-Agent", t.userAgent)
 	}
-	// Strip unsupported reasoning_content from assistant messages on OpenAI-compatible
-	// endpoints (e.g. Groq rejects messages[*].reasoning_content with HTTP 400).
-	stripReasoningContentFromRequest(req)
+	// Strip unsupported reasoning_content and optimize token usage (compact oversized
+	// tool descriptions and historical tool outputs) on outbound JSON payloads.
+	optimizeAndSanitizeRequest(req)
 	// When LLM recording is on, the Recorder puts a Capture on the context so the
 	// raw wire bodies can be persisted. This is the only layer that still sees
 	// them: norma builds the request body internally and decodes the SSE response
@@ -609,15 +609,12 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	return resp, nil
 }
 
-// stripReasoningContentFromRequest removes "reasoning_content" from assistant
-// messages in OpenAI-compatible chat completion JSON payloads when targeting
-// hosts (like Groq/OpenAI) that reject the field with HTTP 400.
-func stripReasoningContentFromRequest(req *http.Request) {
+// optimizeAndSanitizeRequest strips unsupported "reasoning_content" from
+// assistant messages (non-DeepSeek endpoints) and applies RedLoop Token Optimizer
+// compaction to oversized tool schemas (e.g. 1,000+ skill listings) and older
+// historical tool outputs to cut per-turn token consumption.
+func optimizeAndSanitizeRequest(req *http.Request) {
 	if req == nil || req.Method != http.MethodPost || req.Body == nil || req.URL == nil {
-		return
-	}
-	host := strings.ToLower(req.URL.Host)
-	if strings.Contains(host, "deepseek.com") {
 		return
 	}
 	if ct := strings.ToLower(req.Header.Get("Content-Type")); ct != "" && !strings.Contains(ct, "json") {
@@ -640,22 +637,55 @@ func stripReasoningContentFromRequest(req *http.Request) {
 		restore(raw)
 		return
 	}
-	msgs, ok := payload["messages"].([]any)
-	if !ok {
-		restore(raw)
-		return
-	}
+
 	changed := false
-	for _, item := range msgs {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		if _, has := m["reasoning_content"]; has {
-			delete(m, "reasoning_content")
-			changed = true
+	isDeepSeek := strings.Contains(strings.ToLower(req.URL.Host), "deepseek.com")
+
+	// 1. Compact oversized tool descriptions (e.g. Skill tool listing 1,000+ skills).
+	if tools, ok := payload["tools"].([]any); ok {
+		for _, item := range tools {
+			tm, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			if fn, ok := tm["function"].(map[string]any); ok {
+				if desc, ok := fn["description"].(string); ok && len(desc) > 2200 {
+					fn["description"] = desc[:2000] + "\n[... skill list compacted by RedLoop Token Optimizer; invoke Skill with the target skill name]"
+					changed = true
+				}
+			} else if desc, ok := tm["description"].(string); ok && len(desc) > 2200 {
+				tm["description"] = desc[:2000] + "\n[... compacted by RedLoop Token Optimizer]"
+				changed = true
+			}
 		}
 	}
+
+	// 2. Sanitize messages & compact older tool outputs (keep latest 4 messages intact).
+	if msgs, ok := payload["messages"].([]any); ok {
+		cutoff := len(msgs) - 4
+		for i, item := range msgs {
+			m, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			if !isDeepSeek {
+				if _, has := m["reasoning_content"]; has {
+					delete(m, "reasoning_content")
+					changed = true
+				}
+			}
+			if i > 0 && i < cutoff {
+				role, _ := m["role"].(string)
+				if role == "tool" {
+					if content, ok := m["content"].(string); ok && len(content) > 3500 {
+						m["content"] = compactToolOutputText(content)
+						changed = true
+					}
+				}
+			}
+		}
+	}
+
 	if !changed {
 		restore(raw)
 		return
@@ -666,6 +696,39 @@ func stripReasoningContentFromRequest(req *http.Request) {
 		return
 	}
 	restore(updated)
+}
+
+// compactToolOutputText deduplicates consecutive identical lines and trims
+// oversized historical tool outputs to a head+tail summary.
+func compactToolOutputText(s string) string {
+	lines := strings.Split(s, "\n")
+	var out []string
+	var prev string
+	repeat := 0
+	for _, line := range lines {
+		trimmed := strings.TrimRight(line, " \t\r")
+		if trimmed == "" && prev == "" {
+			continue
+		}
+		if trimmed == prev {
+			repeat++
+			continue
+		}
+		if repeat > 0 {
+			out = append(out, fmt.Sprintf("[... repeated %d more time(s)]", repeat))
+			repeat = 0
+		}
+		out = append(out, trimmed)
+		prev = trimmed
+	}
+	if repeat > 0 {
+		out = append(out, fmt.Sprintf("[... repeated %d more time(s)]", repeat))
+	}
+	joined := strings.Join(out, "\n")
+	if len(joined) <= 3500 {
+		return joined
+	}
+	return joined[:2000] + fmt.Sprintf("\n\n[... %d chars compacted by RedLoop Token Optimizer ...]\n\n", len(joined)-3000) + joined[len(joined)-1000:]
 }
 
 // requestBodySnapshot copies an outgoing request body without consuming it.
