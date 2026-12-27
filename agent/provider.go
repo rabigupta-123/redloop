@@ -230,7 +230,12 @@ func compactionConfig(windowTokens int) *compaction.Config {
 	if windowTokens <= 0 {
 		windowTokens = defaultWindowK * 1000
 	}
-	return &compaction.Config{ContextWindow: windowTokens}
+	// KeepRecent=2 ensures AutoCompact can always fit the protected tail inside
+	// 128K-class windows during long-running chats and multi-round planner loops.
+	return &compaction.Config{
+		ContextWindow: windowTokens,
+		KeepRecent:    2,
+	}
 }
 
 // defaultOpenAIResponsesModel is the model used by the openai-responses format
