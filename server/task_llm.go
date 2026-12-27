@@ -240,8 +240,11 @@ func (r *taskLLMRuntime) currentFor(ctx context.Context) (taskLLMSelection, erro
 		if !ok {
 			return sel, fmt.Errorf("LLM profile #%d is missing or invalid", sel.profileID)
 		}
+		if len(pt.LLMProfileIDs) == 1 {
+			prov = r.s.poolForBinding(sel.profileID, prov, cfg)
+		}
 		sel.provider, sel.retry = prov, cfg.Retry
-		sel.healthProfileID = sel.profileID // chain selections never go through the Pool
+		sel.healthProfileID = healthIDFor(prov, sel.profileID)
 		return sel, nil
 	}
 	prov, cfg, id, ok := r.s.globalProviderWithProfile()
