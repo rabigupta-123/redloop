@@ -201,6 +201,8 @@ function Composer({
           <>
             <input
               ref={fileInputRef}
+              id="chat-file-upload"
+              name="chat_file_upload"
               type="file"
               multiple
               className="hidden"
@@ -910,6 +912,8 @@ const ConversationItem = React.memo(function ConversationItem({
       {renaming ? (
         <input
           ref={renameInputRef}
+          id="chat-conv-rename"
+          name="chat_conv_rename"
           value={renameText}
           onChange={(e) => onRenameText(e.target.value)}
           onBlur={() => {

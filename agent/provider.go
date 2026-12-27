@@ -12,6 +12,7 @@ package agent
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -558,6 +559,9 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	if t.userAgent != "" {
 		req.Header.Set("User-Agent", t.userAgent)
 	}
+	// Strip unsupported reasoning_content from assistant messages on OpenAI-compatible
+	// endpoints (e.g. Groq rejects messages[*].reasoning_content with HTTP 400).
+	stripReasoningContentFromRequest(req)
 	// When LLM recording is on, the Recorder puts a Capture on the context so the
 	// raw wire bodies can be persisted. This is the only layer that still sees
 	// them: norma builds the request body internally and decodes the SSE response
@@ -574,7 +578,7 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	// capture before being replaced.
 	resp.Body = capt.TeeResponse(resp.StatusCode, resp.Body)
 
-	if resp.StatusCode != http.StatusTooManyRequests {
+	if resp.StatusCode != http.StatusTooManyRequests && resp.StatusCode != http.StatusRequestEntityTooLarge {
 		return resp, nil
 	}
 	body, readErr := io.ReadAll(resp.Body)
@@ -584,11 +588,79 @@ func (t quotaAwareTransport) RoundTrip(req *http.Request) (*http.Response, error
 	if readErr != nil {
 		return resp, nil
 	}
-	if IsQuotaExhaustedMessage(string(body)) {
+	bodyStr := string(body)
+	if resp.StatusCode == http.StatusRequestEntityTooLarge {
+		lower := strings.ToLower(bodyStr)
+		if strings.Contains(lower, "rate_limit_exceeded") || strings.Contains(lower, "tokens per minute") || strings.Contains(lower, "request too large") {
+			resp.StatusCode = http.StatusPaymentRequired
+			resp.Status = "402 Payment Required"
+		}
+		return resp, nil
+	}
+	if IsQuotaExhaustedMessage(bodyStr) {
 		resp.StatusCode = http.StatusPaymentRequired
 		resp.Status = "402 Payment Required"
 	}
 	return resp, nil
+}
+
+// stripReasoningContentFromRequest removes "reasoning_content" from assistant
+// messages in OpenAI-compatible chat completion JSON payloads when targeting
+// hosts (like Groq/OpenAI) that reject the field with HTTP 400.
+func stripReasoningContentFromRequest(req *http.Request) {
+	if req == nil || req.Method != http.MethodPost || req.Body == nil || req.URL == nil {
+		return
+	}
+	host := strings.ToLower(req.URL.Host)
+	if strings.Contains(host, "deepseek.com") {
+		return
+	}
+	if ct := strings.ToLower(req.Header.Get("Content-Type")); ct != "" && !strings.Contains(ct, "json") {
+		return
+	}
+	raw, err := io.ReadAll(req.Body)
+	_ = req.Body.Close()
+	if err != nil {
+		return
+	}
+	restore := func(b []byte) {
+		req.Body = io.NopCloser(bytes.NewReader(b))
+		req.ContentLength = int64(len(b))
+		req.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(b)), nil
+		}
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		restore(raw)
+		return
+	}
+	msgs, ok := payload["messages"].([]any)
+	if !ok {
+		restore(raw)
+		return
+	}
+	changed := false
+	for _, item := range msgs {
+		m, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if _, has := m["reasoning_content"]; has {
+			delete(m, "reasoning_content")
+			changed = true
+		}
+	}
+	if !changed {
+		restore(raw)
+		return
+	}
+	updated, err := json.Marshal(payload)
+	if err != nil {
+		restore(raw)
+		return
+	}
+	restore(updated)
 }
 
 // requestBodySnapshot copies an outgoing request body without consuming it.

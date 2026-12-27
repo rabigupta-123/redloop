@@ -15,7 +15,7 @@ set -u
 cd "$(dirname "$0")" || exit 1
 
 BIN=./artex
-[ -x "$BIN" ] || { echo "[artex] executable $BIN not found" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "[redloop] executable $BIN not found" >&2; exit 1; }
 
 MAX_DELAY=60
 
@@ -39,7 +39,7 @@ delay=1
 while :; do
 	# A stop that arrived after the last check (e.g. during the backoff below) must not start artex again.
 	if [ "$stopping" -eq 1 ]; then
-		echo "[artex] stopped"
+		echo "[redloop] stopped"
 		exit 0
 	fi
 
@@ -57,17 +57,17 @@ while :; do
 	child=0
 
 	if [ "$stopping" -eq 1 ]; then
-		echo "[artex] stopped"
+		echo "[redloop] stopped"
 		exit 0
 	fi
 
 	case "$code" in
 		0)
-			echo "[artex] exited normally"
+			echo "[redloop] exited normally"
 			exit 0
 			;;
 		*)
-			echo "[artex] abnormal exit (code=$code), restarting in ${delay}s" >&2
+			echo "[redloop] abnormal exit (code=$code), restarting in ${delay}s" >&2
 			# Sleep in the background and wait on it: a trap runs only after a foreground command
 			# returns, but it interrupts wait at once, and forward() kills the sleep. A stop during
 			# the backoff (up to 60 seconds, past docker stop's 10-second grace period) then exits now.

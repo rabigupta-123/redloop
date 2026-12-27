@@ -6,6 +6,8 @@ COPY sandbox/ ./sandbox/
 COPY cmd/artex-egress-proxy/ ./cmd/artex-egress-proxy/
 ARG TARGETOS=linux
 ARG TARGETARCH
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOPROXY=${GOPROXY}
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" \
     -o /out/artex-egress-proxy ./cmd/artex-egress-proxy
 

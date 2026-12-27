@@ -2,9 +2,11 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({ className, type, id, ...props }: React.ComponentProps<"input">) {
+  const autoId = React.useId()
   return (
     <input
+      id={id ?? (props.name ? undefined : autoId)}
       type={type}
       data-slot="input"
       className={cn(

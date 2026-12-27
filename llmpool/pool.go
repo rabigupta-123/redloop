@@ -248,6 +248,9 @@ func shouldFailover(ctx context.Context, err error) bool {
 		return isContentPolicyRefusal(err)
 	case code == 401, code == 402, code == 403, code == 404, code == 408, code == 429:
 		return true
+	case code == 413:
+		lower := strings.ToLower(err.Error())
+		return strings.Contains(lower, "rate_limit_exceeded") || strings.Contains(lower, "tokens per minute") || strings.Contains(lower, "request too large")
 	case code >= 500:
 		return true
 	}
