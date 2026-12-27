@@ -20,7 +20,13 @@ BIN=./artex
 MAX_DELAY=60
 
 child=0
+mcp_browser=0
 stopping=0
+
+if command -v playwright-mcp >/dev/null 2>&1; then
+	playwright-mcp --headless --browser chromium --no-sandbox --host 127.0.0.1 --port 8931 >/tmp/playwright-mcp.log 2>&1 &
+	mcp_browser=$!
+fi
 
 # Forward stop signals to artex itself.
 #
@@ -31,6 +37,9 @@ forward() {
 	stopping=1
 	if [ "$child" -ne 0 ]; then
 		kill -TERM "$child" 2>/dev/null || true
+	fi
+	if [ "$mcp_browser" -ne 0 ]; then
+		kill -TERM "$mcp_browser" 2>/dev/null || true
 	fi
 }
 trap forward INT TERM

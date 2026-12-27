@@ -618,7 +618,15 @@ function ProfileSheet({
                   // The preset is not a wire format: it selects openai and is
                   // remembered only for the placeholder and the hint below.
                   const preset = v === OPENAI_COMPATIBLE_PRESET;
-                  setField({ compatPreset: preset, format: preset ? "openai" : (v as ProfileFormat) });
+                  const nextFormat = preset ? "openai" : (v as ProfileFormat);
+                  const patch: Partial<Omit<ProfileForm, "customHeaders" | "clearCustomHeaders">> = { compatPreset: preset, format: nextFormat };
+                  if (nextFormat === "ollama") {
+                    if (!baseUrl.trim()) patch.baseUrl = "http://host.docker.internal:11434/v1";
+                    if (!model.trim()) patch.model = "qwen2.5-coder:14b";
+                    if (!cw.trim()) patch.cw = "32";
+                    if (!name.trim()) patch.name = "Ollama";
+                  }
+                  setField(patch);
                 }}
               >
                 <SelectTrigger>
@@ -806,7 +814,28 @@ function ProfileSheet({
               type="password"
               placeholder={keyPlaceholder}
               value={apiKey}
-              onChange={(e) => setField({ apiKey: e.target.value })}
+              onChange={(e) => {
+                const val = e.target.value;
+                const k = val.trim();
+                const patch: Partial<Omit<ProfileForm, "customHeaders" | "clearCustomHeaders">> = { apiKey: val };
+                const detected =
+                  k.startsWith("gsk_") ? { label: "Groq", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", cw: "128" }
+                  : k.startsWith("nvapi-") ? { label: "NVIDIA NIM", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", cw: "128" }
+                  : k.startsWith("sk-ant-") ? { label: "Anthropic", format: "anthropic" as ProfileFormat, compatPreset: false, baseUrl: "https://api.anthropic.com", model: "claude-sonnet-4-20250514", cw: "200" }
+                  : k.startsWith("sk-or-v1-") ? { label: "OpenRouter", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://openrouter.ai/api/v1", model: "anthropic/claude-sonnet-4", cw: "200" }
+                  : k.startsWith("AIza") ? { label: "Google Gemini", format: "openai" as ProfileFormat, compatPreset: true, baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", cw: "1000" }
+                  : k.startsWith("sk-") ? { label: "OpenAI", format: "openai" as ProfileFormat, compatPreset: false, baseUrl: "https://api.openai.com/v1", model: "gpt-4o", cw: "128" }
+                  : null;
+                if (detected) {
+                  patch.format = detected.format;
+                  patch.compatPreset = detected.compatPreset;
+                  if (!baseUrl.trim()) patch.baseUrl = detected.baseUrl;
+                  if (!model.trim()) patch.model = detected.model;
+                  if (!cw.trim()) patch.cw = detected.cw;
+                  if (!name.trim()) patch.name = detected.label;
+                }
+                setField(patch);
+              }}
               // A masked field with no autocomplete hint looks like this site's
               // login password: password managers fill it and Save persists the
               // wrong secret over the stored key. new-password keeps them out.
@@ -815,6 +844,20 @@ function ProfileSheet({
               data-1p-ignore="true"
               data-lpignore="true"
             />
+            {(() => {
+              const k = apiKey.trim();
+              const label =
+                k.startsWith("gsk_") ? "Groq (OpenAI-compatible)"
+                : k.startsWith("nvapi-") ? "NVIDIA NIM (OpenAI-compatible)"
+                : k.startsWith("sk-ant-") ? "Anthropic"
+                : k.startsWith("sk-or-v1-") ? "OpenRouter (OpenAI-compatible)"
+                : k.startsWith("AIza") ? "Google Gemini (OpenAI-compatible)"
+                : k.startsWith("sk-") ? "OpenAI"
+                : null;
+              return label ? (
+                <p className="text-muted-foreground text-xs">{t("Auto-detected provider: {provider}", { provider: label })}</p>
+              ) : null;
+            })()}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

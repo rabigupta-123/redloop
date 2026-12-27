@@ -1269,7 +1269,7 @@ export const api = {
     ),
   // Reverse pagination: the latest `limit` steps (before=0) or the page of older
   // steps ending before id `before`. hasMore = still-older steps exist.
-  conversationHistory: (id: number, before = 0, limit = 200) => {
+  conversationHistory: (id: number, before = 0, limit = 500) => {
     const q = new URLSearchParams({ limit: String(limit) });
     if (before > 0) q.set("before", String(before));
     return get<{ items: Activity[]; cursor: number; running: boolean; hasMore: boolean }>(
