@@ -268,7 +268,7 @@ func (s *Server) toolListLLMProfiles() actool.CoreTool {
 func (s *Server) toolListAgents() actool.CoreTool {
 	return roTool("list_agents",
 		"List all enabled specialist and autonomous agents (key, name, description). Pass any specialist key as spawn_task's agent_key parameter to assign work to that agent.",
-		objSchema(nil),
+		objSchema(map[string]any{}),
 		func(_ context.Context, _ json.RawMessage) (actool.Result, error) {
 			agents, err := s.m.pg.ListAgents()
 			if err != nil {
