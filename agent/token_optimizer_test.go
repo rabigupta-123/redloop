@@ -79,7 +79,7 @@ func TestOptimizeJSONPayloadAnthropicAndOpenAI(t *testing.T) {
 		},
 	}
 
-	if !optimizeJSONPayload(payload, false) {
+	if !optimizeJSONPayload(payload, "api.openai.com") {
 		t.Fatal("expected optimizeJSONPayload to report changes")
 	}
 	if payload["system"] != "Line 1\n\nLine 2" {
@@ -93,5 +93,29 @@ func TestOptimizeJSONPayloadAnthropicAndOpenAI(t *testing.T) {
 	toolBlock := msgs[0].(map[string]any)["content"].([]any)[0].(map[string]any)["content"].(string)
 	if len(toolBlock) > 560 {
 		t.Fatalf("expected historical tool_result compacted, got len=%d", len(toolBlock))
+	}
+}
+
+func TestEnsureGeminiThoughtSignatures(t *testing.T) {
+	payload := map[string]any{
+		"messages": []any{
+			map[string]any{
+				"role": "assistant",
+				"tool_calls": []any{
+					map[string]any{
+						"id":   "call_1",
+						"type": "function",
+					},
+				},
+			},
+		},
+	}
+	if !optimizeJSONPayload(payload, "generativelanguage.googleapis.com") {
+		t.Fatal("expected Gemini thought_signature injection")
+	}
+	tc := payload["messages"].([]any)[0].(map[string]any)["tool_calls"].([]any)[0].(map[string]any)
+	sig := tc["extra_content"].(map[string]any)["google"].(map[string]any)["thought_signature"]
+	if sig != "skip_thought_signature_validator" {
+		t.Fatalf("unexpected thought_signature: %v", sig)
 	}
 }

@@ -20,13 +20,16 @@ var (
 )
 
 // optimizeJSONPayload applies RTK-style noise stripping and Headroom-style
-// context compression to outbound LLM JSON payloads (OpenAI, Anthropic, Ollama).
+// context compression to outbound LLM JSON payloads (OpenAI, Anthropic, Ollama, Gemini).
 // Returns true if payload was modified.
-func optimizeJSONPayload(payload map[string]any, isDeepSeek bool) bool {
+func optimizeJSONPayload(payload map[string]any, host string) bool {
 	if payload == nil {
 		return false
 	}
 	changed := false
+	lowHost := strings.ToLower(host)
+	isDeepSeek := strings.Contains(lowHost, "deepseek.com")
+	isGemini := strings.Contains(lowHost, "generativelanguage.googleapis.com")
 
 	// 1. Compact tool definitions (both OpenAI function-style and Anthropic input_schema-style).
 	if tools, ok := payload["tools"].([]any); ok {
@@ -98,9 +101,72 @@ func optimizeJSONPayload(payload map[string]any, isDeepSeek bool) bool {
 			if compactMessageContent(m, role, isHistorical) {
 				changed = true
 			}
+			if isGemini && role == "assistant" {
+				if ensureGeminiThoughtSignatures(m) {
+					changed = true
+				}
+			}
+			if role == "assistant" {
+				if ensureValidToolCallArgs(m) {
+					changed = true
+				}
+			}
 		}
 	}
 
+	return changed
+}
+
+func ensureValidToolCallArgs(m map[string]any) bool {
+	tcs, ok := m["tool_calls"].([]any)
+	if !ok || len(tcs) == 0 {
+		return false
+	}
+	changed := false
+	for _, item := range tcs {
+		tc, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if fn, ok := tc["function"].(map[string]any); ok {
+			if args, ok := fn["arguments"].(string); !ok || strings.TrimSpace(args) == "" {
+				fn["arguments"] = "{}"
+				changed = true
+			}
+		}
+	}
+	return changed
+}
+
+// ensureGeminiThoughtSignatures injects Google's documented dummy
+// thought_signature on historical assistant tool_calls when missing so
+// Gemini's OpenAI-compatible endpoint never rejects multi-turn tool calls.
+func ensureGeminiThoughtSignatures(m map[string]any) bool {
+	tcs, ok := m["tool_calls"].([]any)
+	if !ok || len(tcs) == 0 {
+		return false
+	}
+	changed := false
+	for _, item := range tcs {
+		tc, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		extra, _ := tc["extra_content"].(map[string]any)
+		if extra == nil {
+			extra = map[string]any{}
+		}
+		google, _ := extra["google"].(map[string]any)
+		if google == nil {
+			google = map[string]any{}
+		}
+		if sig, _ := google["thought_signature"].(string); sig == "" {
+			google["thought_signature"] = "skip_thought_signature_validator"
+			extra["google"] = google
+			tc["extra_content"] = extra
+			changed = true
+		}
+	}
 	return changed
 }
 
@@ -115,6 +181,12 @@ func compactToolSchemaMap(m map[string]any, name, schemaKey string) bool {
 		changed = true
 	}
 	if schema, ok := m[schemaKey].(map[string]any); ok {
+		if typ, _ := schema["type"].(string); typ == "object" {
+			if props, has := schema["properties"]; !has || props == nil {
+				schema["properties"] = map[string]any{}
+				changed = true
+			}
+		}
 		if props, ok := schema["properties"].(map[string]any); ok {
 			for _, pv := range props {
 				pm, ok := pv.(map[string]any)

@@ -638,8 +638,7 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 		return
 	}
 
-	isDeepSeek := strings.Contains(strings.ToLower(req.URL.Host), "deepseek.com")
-	if !optimizeJSONPayload(payload, isDeepSeek) {
+	if !optimizeJSONPayload(payload, req.URL.Host) {
 		restore(raw)
 		return
 	}
