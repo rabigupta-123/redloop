@@ -128,7 +128,13 @@ func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
 		return
 	}
 
-	// 1. Grant all tools except scope-restriction tools.
+	// 1. Ensure all RedLoop-integrated tools are marked system=true and grant all
+	// tools except scope-restriction tools across all agents.
+	if res, err := pg.Exec(`UPDATE tools SET system = TRUE WHERE key LIKE 'rl\_%' ESCAPE '\' AND system = FALSE`); err != nil {
+		log.Printf("[redloop-perms] promote rl_* tools to system failed: %v", err)
+	} else if n, err := res.RowsAffected(); err == nil && n > 0 {
+		log.Printf("[redloop-perms] promoted %d RedLoop tools to system", n)
+	}
 	agentsJSON, err := json.Marshal(agentKeys)
 	if err == nil {
 		res, err := pg.Exec(`

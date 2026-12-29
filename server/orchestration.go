@@ -69,6 +69,7 @@ func (s *Server) orchestrationTools() []actool.CoreTool {
 	return []actool.CoreTool{
 		s.toolListTasks(),
 		s.toolListLLMProfiles(),
+		s.toolListAgents(),
 		s.toolSpawnTask(),
 		s.toolPauseTask(),
 		s.toolGetTaskGraph(),
@@ -264,6 +265,32 @@ func (s *Server) toolListLLMProfiles() actool.CoreTool {
 		})
 }
 
+func (s *Server) toolListAgents() actool.CoreTool {
+	return roTool("list_agents",
+		"List all enabled specialist and autonomous agents (key, name, description). Pass any specialist key as spawn_task's agent_key parameter to assign work to that agent.",
+		objSchema(nil),
+		func(_ context.Context, _ json.RawMessage) (actool.Result, error) {
+			agents, err := s.m.pg.ListAgents()
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			type item struct {
+				Key         string `json:"key"`
+				Name        string `json:"name"`
+				Description string `json:"description,omitempty"`
+			}
+			var out []item
+			for _, a := range agents {
+				if !a.Enabled {
+					continue
+				}
+				out = append(out, item{Key: a.Key, Name: a.Name, Description: a.Description})
+			}
+			return jsonResult(map[string]any{"agents": out, "count": len(out)})
+		},
+	)
+}
+
 func (s *Server) toolSpawnTask() actool.CoreTool {
 	return wrTool("spawn_task",
 		"Create a subtask and start its exploration engine; returns task_id. Use it to spin one piece of work (e.g. a challenge/a goal) off into an independent task. parent_ref is optional: set the parent task id of the current orchestration to link parent and child.",
@@ -274,6 +301,7 @@ func (s *Server) toolSpawnTask() actool.CoreTool {
 			"source_task_ids":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": fmt.Sprintf("optional: ids of source tasks to inherit read-only (at most %d). The subtask may read the assets/conclusions those tasks already explored as its starting point; unlike parent_ref's plain parent-child pointer, this is content inheritance.", db.MaxTaskSourceCount)},
 			"company_ids":            map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": fmt.Sprintf("optional: ids of companies to link to this task at creation (at most %d). Populates task_scope from the linked companies and makes the task visible in company-filtered views.", db.MaxTaskCompanyCount)},
 			"llm_profile_id":         map[string]any{"type": "integer", "description": "optional: the LLM profile id this subtask's planner/worker uses (see list_llm_profiles); empty inherits the parent task, then falls back to the global active profile"},
+			"agent_key":              strParam("optional: specialist agent key from list_agents (e.g. bug_hunter, brain, redloop_autonomous, redloop_swarm, redloop_arsenal, redloop_darkops, wstg_api, escalation_hunter) to specialize this task"),
 			"timeout_seconds":        map[string]any{"type": "integer", "description": "optional: task-level timeout (seconds). When it fires, a graceful wrap-up runs and the task enters the timeout terminal state; empty or 0 = no time limit"},
 			"plan_heartbeat_seconds": map[string]any{"type": "integer", "description": "optional: planner heartbeat interval (seconds). When this much time has passed since the last planning round ended/the task started with no trigger in between → run one planning round (deadlock backstop + wakes the planner to supervise in-flight workers). Empty or 0 = default 600 (10min);"},
 			"seed_first_intent":      map[string]any{"type": "boolean", "description": "optional: pass true to issue one seed intent at creation (content = description + goal) so a worker starts immediately without waiting for the first planner round (Auto should pass true when dispatching a user target/objective); default false (the standard plan-then-execute flow)."},
@@ -286,6 +314,7 @@ func (s *Server) toolSpawnTask() actool.CoreTool {
 				SourceTaskIDs        []string        `json:"source_task_ids"`
 				CompanyIDs           []int64         `json:"company_ids"`
 				LLMProfileID         json.RawMessage `json:"llm_profile_id"`
+				AgentKey             string          `json:"agent_key"`
 				TimeoutSeconds       int             `json:"timeout_seconds"`
 				PlanHeartbeatSeconds int             `json:"plan_heartbeat_seconds"`
 				SeedFirstIntent      bool            `json:"seed_first_intent"`
@@ -293,6 +322,15 @@ func (s *Server) toolSpawnTask() actool.CoreTool {
 			_ = json.Unmarshal(in, &a)
 			if strings.TrimSpace(a.Description) == "" {
 				a.Description = "Unnamed task"
+			}
+			if ak := strings.TrimSpace(a.AgentKey); ak != "" {
+				if ag, err := s.m.pg.GetAgentByKey(ak); err == nil && ag != nil {
+					a.Description = fmt.Sprintf("[Specialist: %s (%s)] %s", ag.Name, ag.Key, a.Description)
+					if ag.Description != "" {
+						a.Goal = fmt.Sprintf("%s\n\n[Assigned Specialist Agent: %s (%s) — %s. Use Skill and SearchExtraTools/ExecuteExtraTool for this specialty.]", a.Goal, ag.Name, ag.Key, ag.Description)
+					}
+					a.SeedFirstIntent = true
+				}
 			}
 			if strings.TrimSpace(a.Goal) == "" {
 				return actool.Errorf("goal is required"), nil
@@ -833,7 +871,7 @@ func (s *Server) reseedMainAgentPrompt() {
 // reseedAutoPrompt refreshes the Auto agent prompt to the hardened orchestration
 // default on existing DBs (once per flag; old versions remain in prompt history).
 func (s *Server) reseedAutoPrompt() {
-	const flag = "auto_prompt_orchestrator_v2"
+	const flag = "auto_prompt_orchestrator_v3"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
