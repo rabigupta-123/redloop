@@ -182,12 +182,12 @@ func ensureGeminiThoughtSignatures(m map[string]any) bool {
 
 func compactToolSchemaMap(m map[string]any, name, schemaKey string) bool {
 	changed := false
-	descLimit := 200
+	descLimit := 120
 	if name == "Skill" {
-		descLimit = 450
+		descLimit = 260
 	}
 	if desc, ok := m["description"].(string); ok && len(desc) > descLimit {
-		m["description"] = desc[:descLimit] + " [compacted]"
+		m["description"] = desc[:descLimit] + "…"
 		changed = true
 	}
 	if schema, ok := m[schemaKey].(map[string]any); ok {
@@ -203,8 +203,8 @@ func compactToolSchemaMap(m map[string]any, name, schemaKey string) bool {
 				if !ok {
 					continue
 				}
-				if pdesc, ok := pm["description"].(string); ok && len(pdesc) > 100 {
-					pm["description"] = pdesc[:100] + "…"
+				if pdesc, ok := pm["description"].(string); ok && len(pdesc) > 50 {
+					pm["description"] = pdesc[:50] + "…"
 					changed = true
 				}
 			}

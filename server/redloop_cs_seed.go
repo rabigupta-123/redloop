@@ -140,13 +140,19 @@ func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
 		res, err := pg.Exec(`
 			UPDATE tools
 			SET agents = $1::jsonb
-			WHERE key NOT IN ('add_company_scope', 'add_task_scope', 'graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts')
+			WHERE key NOT IN (
+				'add_company_scope', 'add_task_scope',
+				'graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts',
+				'record_fact', 'add_intent', 'report_finding', 'add_hint', 'record_capability', 'ingest_scan_output',
+				'record_coverage', 'upsert_hypothesis', 'prove_goal', 'bind_finding_traffic', 'update_finding_report',
+				'get_finding_traffic', 'traffic_search', 'get_worker_trace', 'list_worker_traces', 'search_all_worker_traces'
+			)
 			  AND agents IS DISTINCT FROM $1::jsonb
 		`, string(agentsJSON))
 		if err != nil {
 			log.Printf("[redloop-perms] update tool permissions failed: %v", err)
 		} else if n, err := res.RowsAffected(); err == nil && n > 0 {
-			log.Printf("[redloop-perms] granted %d tools to %d agents (scope/task-context tools excluded)", n, len(agentKeys))
+			log.Printf("[redloop-perms] granted %d tools to %d agents (scope/worker-only tools excluded from auto)", n, len(agentKeys))
 		}
 		var taskOnlyAgents []string
 		for _, k := range agentKeys {
@@ -158,7 +164,12 @@ func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
 			_, _ = pg.Exec(`
 				UPDATE tools
 				SET agents = $1::jsonb
-				WHERE key IN ('graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts')
+				WHERE key IN (
+					'graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts',
+					'record_fact', 'add_intent', 'report_finding', 'add_hint', 'record_capability', 'ingest_scan_output',
+					'record_coverage', 'upsert_hypothesis', 'prove_goal', 'bind_finding_traffic', 'update_finding_report',
+					'get_finding_traffic', 'traffic_search', 'get_worker_trace', 'list_worker_traces', 'search_all_worker_traces'
+				)
 				  AND agents IS DISTINCT FROM $1::jsonb
 			`, string(taskJSON))
 		}
