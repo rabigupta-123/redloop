@@ -219,17 +219,17 @@ func compactMessageContent(m map[string]any, role string, isHistorical bool) boo
 	case string:
 		var updated string
 		if isHistorical {
-			limit := 500
+			limit := 320
 			if role == "assistant" {
-				limit = 800
+				limit = 450
 			}
 			if len(content) > limit {
 				updated = headroomCompactText(content, limit)
 			} else {
 				updated = content
 			}
-		} else if role == "tool" && len(content) > 1500 {
-			updated = rtkFilterOutput(content, 4000)
+		} else if role == "tool" && len(content) > 1000 {
+			updated = rtkFilterOutput(content, 2800)
 		} else {
 			updated = content
 		}
@@ -248,10 +248,10 @@ func compactMessageContent(m map[string]any, role string, isHistorical bool) boo
 			case "tool_result":
 				if txt, ok := bm["content"].(string); ok {
 					updated := txt
-					if isHistorical && len(txt) > 500 {
-						updated = headroomCompactText(txt, 500)
-					} else if !isHistorical && len(txt) > 1500 {
-						updated = rtkFilterOutput(txt, 4000)
+					if isHistorical && len(txt) > 320 {
+						updated = headroomCompactText(txt, 320)
+					} else if !isHistorical && len(txt) > 1000 {
+						updated = rtkFilterOutput(txt, 2800)
 					}
 					if updated != txt {
 						bm["content"] = updated
@@ -261,8 +261,8 @@ func compactMessageContent(m map[string]any, role string, isHistorical bool) boo
 			case "text":
 				if txt, ok := bm["text"].(string); ok {
 					updated := txt
-					if isHistorical && len(txt) > 800 {
-						updated = headroomCompactText(txt, 800)
+					if isHistorical && len(txt) > 450 {
+						updated = headroomCompactText(txt, 450)
 					}
 					if updated != txt {
 						bm["text"] = updated
