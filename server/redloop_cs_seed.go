@@ -140,13 +140,27 @@ func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
 		res, err := pg.Exec(`
 			UPDATE tools
 			SET agents = $1::jsonb
-			WHERE key NOT IN ('add_company_scope', 'add_task_scope')
+			WHERE key NOT IN ('add_company_scope', 'add_task_scope', 'graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts')
 			  AND agents IS DISTINCT FROM $1::jsonb
 		`, string(agentsJSON))
 		if err != nil {
 			log.Printf("[redloop-perms] update tool permissions failed: %v", err)
 		} else if n, err := res.RowsAffected(); err == nil && n > 0 {
-			log.Printf("[redloop-perms] granted %d tools to %d agents (scope tools excluded)", n, len(agentKeys))
+			log.Printf("[redloop-perms] granted %d tools to %d agents (scope/task-context tools excluded)", n, len(agentKeys))
+		}
+		var taskOnlyAgents []string
+		for _, k := range agentKeys {
+			if k != "auto" && k != "mainagent" {
+				taskOnlyAgents = append(taskOnlyAgents, k)
+			}
+		}
+		if taskJSON, err := json.Marshal(taskOnlyAgents); err == nil {
+			_, _ = pg.Exec(`
+				UPDATE tools
+				SET agents = $1::jsonb
+				WHERE key IN ('graph_overview', 'list_findings', 'task_brief', 'steer_work', 'list_untested_assets', 'kill_work', 'list_goals', 'list_facts')
+				  AND agents IS DISTINCT FROM $1::jsonb
+			`, string(taskJSON))
 		}
 	}
 
