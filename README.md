@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/badge/Backend-Go-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js-000000?logo=nextdotjs&logoColor=white)](web/package.json)
 
-Self-hosted multi-agent offensive security platform built and maintained by **RedLoop (`rabigupta-123`)**. A planner decomposes goals into intents, **30 autonomous & specialist agents** execute real tools across **1,093 cybersecurity skills** and **1,032 integrated tools**, and every finding stays bound to the assets and captured HTTP traffic that prove it.
+Self-hosted multi-agent offensive security platform built and maintained by **RedLoop (`rabigupta-123`)**. A planner decomposes goals into intents, **30 autonomous & specialist agents** execute real tools across **1,094 cybersecurity skills** and **1,032 system tools**, and every finding stays bound to the assets and captured HTTP traffic that prove it.
 
 [Quick start](#quick-start) · [Install guide](INSTALL.md) · [Platform highlights](#platform-highlights) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
@@ -25,8 +25,9 @@ Self-hosted multi-agent offensive security platform built and maintained by **Re
 | Capability | Scale & Details |
 | --- | --- |
 | **Specialist Agents** | **30** autonomous & specialist agents (`redloop_autonomous`, `redloop_swarm`, `redloop_arsenal`, `redloop_darkops`, `redloop_gpt_advisor`, Bug Hunter, Escalation Hunter, 14 WSTG specialists, and more) |
-| **Cybersecurity Skills** | **1,093** domain skills covering web, API, bug bounty, Active Directory, cloud, Web3, reverse engineering, and red-team playbooks |
-| **Integrated Tools** | **1,032** offensive, recon, SAST, binary analysis, and validation tools — all enabled across every agent |
+| **Cybersecurity Skills** | **1,094** domain skills covering web, API, bug bounty, Active Directory, cloud, Web3, reverse engineering, and red-team playbooks |
+| **System Tools** | **1,032** offensive, recon, SAST, binary analysis, and validation tools — promoted to System and enabled across every agent |
+| **80% Token Optimizer** | Built-in RTK-style output filtering (ANSI/spinner/duplicate stripping, JSON compaction) + Headroom-style context compression with signal preservation |
 | **RedLoop Brain** | Built-in vulnerability intelligence (`/function/brain`) mapping disclosed bug-bounty reports, CWE weaknesses, exploit patterns, and remediation playbooks |
 | **Dual Knowledge Graphs** | Shared **Asset Graph** (what exists) + per-task **Exploration Graph** (what was tried and proven), linked by anchors |
 | **Evidence & Traffic** | Recording MITM proxy (`:8788`), HTTP Repeater, browser capture extension, and Ghidra static binary analysis |

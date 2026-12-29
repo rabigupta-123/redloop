@@ -638,60 +638,8 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 		return
 	}
 
-	changed := false
 	isDeepSeek := strings.Contains(strings.ToLower(req.URL.Host), "deepseek.com")
-
-	// 1. Compact oversized tool descriptions (Skill tool at 800 chars, other verbose tools at 320 chars).
-	if tools, ok := payload["tools"].([]any); ok {
-		for _, item := range tools {
-			tm, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			if fn, ok := tm["function"].(map[string]any); ok {
-				name, _ := fn["name"].(string)
-				limit := 320
-				if name == "Skill" {
-					limit = 800
-				}
-				if desc, ok := fn["description"].(string); ok && len(desc) > limit {
-					fn["description"] = desc[:limit] + " [compacted]"
-					changed = true
-				}
-			} else if desc, ok := tm["description"].(string); ok && len(desc) > 320 {
-				tm["description"] = desc[:320] + " [compacted]"
-				changed = true
-			}
-		}
-	}
-
-	// 2. Sanitize messages & compact older tool/assistant outputs (keep latest 2 messages intact).
-	if msgs, ok := payload["messages"].([]any); ok {
-		cutoff := len(msgs) - 2
-		for i, item := range msgs {
-			m, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			if !isDeepSeek {
-				if _, has := m["reasoning_content"]; has {
-					delete(m, "reasoning_content")
-					changed = true
-				}
-			}
-			if i > 0 && i < cutoff {
-				role, _ := m["role"].(string)
-				if role == "tool" || role == "assistant" {
-					if content, ok := m["content"].(string); ok && len(content) > 2000 {
-						m["content"] = compactToolOutputText(content)
-						changed = true
-					}
-				}
-			}
-		}
-	}
-
-	if !changed {
+	if !optimizeJSONPayload(payload, isDeepSeek) {
 		restore(raw)
 		return
 	}
@@ -701,39 +649,6 @@ func optimizeAndSanitizeRequest(req *http.Request) {
 		return
 	}
 	restore(updated)
-}
-
-// compactToolOutputText deduplicates consecutive identical lines and trims
-// oversized historical tool outputs to a head+tail summary.
-func compactToolOutputText(s string) string {
-	lines := strings.Split(s, "\n")
-	var out []string
-	var prev string
-	repeat := 0
-	for _, line := range lines {
-		trimmed := strings.TrimRight(line, " \t\r")
-		if trimmed == "" && prev == "" {
-			continue
-		}
-		if trimmed == prev {
-			repeat++
-			continue
-		}
-		if repeat > 0 {
-			out = append(out, fmt.Sprintf("[... repeated %d more time(s)]", repeat))
-			repeat = 0
-		}
-		out = append(out, trimmed)
-		prev = trimmed
-	}
-	if repeat > 0 {
-		out = append(out, fmt.Sprintf("[... repeated %d more time(s)]", repeat))
-	}
-	joined := strings.Join(out, "\n")
-	if len(joined) <= 2000 {
-		return joined
-	}
-	return joined[:1200] + fmt.Sprintf("\n\n[... %d chars compacted by RedLoop Token Optimizer ...]\n\n", len(joined)-1800) + joined[len(joined)-600:]
 }
 
 // requestBodySnapshot copies an outgoing request body without consuming it.
