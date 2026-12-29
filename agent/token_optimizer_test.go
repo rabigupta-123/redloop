@@ -119,3 +119,16 @@ func TestEnsureGeminiThoughtSignatures(t *testing.T) {
 		t.Fatalf("unexpected thought_signature: %v", sig)
 	}
 }
+
+func TestClampGroqMaxTokens(t *testing.T) {
+	payload := map[string]any{
+		"max_tokens": float64(32768),
+		"messages":   []any{},
+	}
+	if !optimizeJSONPayload(payload, "api.groq.com") {
+		t.Fatal("expected Groq max_tokens clamping")
+	}
+	if payload["max_tokens"] != 8192 {
+		t.Fatalf("expected max_tokens=8192, got %v", payload["max_tokens"])
+	}
+}

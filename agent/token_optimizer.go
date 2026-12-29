@@ -30,6 +30,16 @@ func optimizeJSONPayload(payload map[string]any, host string) bool {
 	lowHost := strings.ToLower(host)
 	isDeepSeek := strings.Contains(lowHost, "deepseek.com")
 	isGemini := strings.Contains(lowHost, "generativelanguage.googleapis.com")
+	isGroq := strings.Contains(lowHost, "api.groq.com")
+
+	if isGroq {
+		for _, k := range []string{"max_tokens", "max_completion_tokens"} {
+			if v, ok := payload[k].(float64); ok && v > 8192 {
+				payload[k] = 8192
+				changed = true
+			}
+		}
+	}
 
 	// 1. Compact tool definitions (both OpenAI function-style and Anthropic input_schema-style).
 	if tools, ok := payload["tools"].([]any); ok {
