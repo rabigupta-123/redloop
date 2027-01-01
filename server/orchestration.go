@@ -871,7 +871,7 @@ func (s *Server) reseedMainAgentPrompt() {
 // reseedAutoPrompt refreshes the Auto agent prompt to the hardened orchestration
 // default on existing DBs (once per flag; old versions remain in prompt history).
 func (s *Server) reseedAutoPrompt() {
-	const flag = "auto_prompt_orchestrator_v7"
+	const flag = "auto_prompt_orchestrator_v8"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
