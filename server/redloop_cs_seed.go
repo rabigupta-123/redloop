@@ -140,6 +140,25 @@ func syncRedLoopAllAgentPermissions(pg *db.DB, skillDir string) {
 	} else if n, err := res.RowsAffected(); err == nil && n > 0 {
 		log.Printf("[redloop-perms] promoted %d RedLoop tools to system", n)
 	}
+	// Defer specialized/infrequently-used tools so every turn only sends ~18-20 core
+	// schemas upfront; all deferred tools remain 100% callable via SearchExtraTools/ExecuteExtraTool.
+	if res, err := pg.Exec(`
+		UPDATE tools SET deferred = TRUE
+		WHERE NOT deferred AND key IN (
+			'ghidra_analyze', 'ghidra_attack_surface', 'ghidra_decompile', 'ghidra_functions', 'ghidra_job', 'ghidra_status', 'ghidra_strings',
+			'test_tool_1', 'ingest_bbot', 'ingest_scan_output', 'traffic_blob', 'traffic_get', 'traffic_messages',
+			'bind_finding_traffic', 'get_finding_traffic', 'get_finding_retest_context', 'record_finding_retest_result', 'update_finding_report',
+			'record_capability', 'record_coverage', 'upsert_hypothesis', 'expand_digest', 'wait_for_lease', 'lease_status',
+			'delete_assets_by_host', 'save_task_credential', 'list_task_credentials',
+			'create_custom_tool', 'update_custom_tool', 'create_mcp', 'update_mcp', 'create_skill', 'update_skill_file',
+			'list_companies', 'add_company_scope', 'add_task_scope', 'get_intent_context', 'get_worker_output',
+			'list_planning_continuations', 'report_planning_wait'
+		)
+	`); err != nil {
+		log.Printf("[redloop-perms] defer specialized tools failed: %v", err)
+	} else if n, err := res.RowsAffected(); err == nil && n > 0 {
+		log.Printf("[redloop-perms] deferred %d specialized tools for token reduction", n)
+	}
 	agentsJSON, err := json.Marshal(agentKeys)
 	if err == nil {
 		res, err := pg.Exec(`
