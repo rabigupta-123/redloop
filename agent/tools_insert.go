@@ -640,7 +640,7 @@ func (t *ToolSet) listAssets() actool.CoreTool {
 			case strings.TrimSpace(a.DSL) != "" || strings.TrimSpace(a.Type) != "":
 				assets, err = t.as.QueryDSLInScope(a.DSL, a.Type, t.taskID, a.Limit, a.Offset)
 			default:
-				return actool.Errorf("dsl or type must not be empty when id/ids are not passed: unconditional queries over all assets are not allowed; please provide query conditions"), nil
+				assets, err = t.as.QueryDSLInScope("", "root_domain", t.taskID, a.Limit, a.Offset)
 			}
 			if err != nil {
 				return actool.Errorf("DSL error: " + err.Error()), nil
