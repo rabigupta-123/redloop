@@ -50,11 +50,10 @@ func (s *Server) hostTools() ([]actool.CoreTool, map[string][]string) {
 		return tools, nil
 	}
 	tools = append(tools, custom...)
-	// deferred custom tools → name -> its bound agent keys. ToolAugment turns a
-	// name into a deferred entry only for agents it's actually bound to (so we don't
-	// advertise a tool the per-agent binding will drop from the callable set).
+	// deferred tools (both custom/rl_* and deferred builtin) → name -> bound agent keys.
+	// ToolAugment turns a name into a deferred entry only for agents it's actually bound to.
 	deferred := map[string][]string{}
-	rows, _ := s.m.pg.ListCustomTools()
+	rows, _ := s.m.pg.ListTools()
 	for _, t := range rows {
 		if t.Deferred && t.Enabled {
 			deferred[t.Key] = t.Agents
@@ -871,7 +870,7 @@ func (s *Server) reseedMainAgentPrompt() {
 // reseedAutoPrompt refreshes the Auto agent prompt to the hardened orchestration
 // default on existing DBs (once per flag; old versions remain in prompt history).
 func (s *Server) reseedAutoPrompt() {
-	const flag = "auto_prompt_orchestrator_v8"
+	const flag = "auto_prompt_orchestrator_v9"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}

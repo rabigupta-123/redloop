@@ -212,9 +212,10 @@ func (d *DB) DeleteCustomTool(key string) error {
 	return err
 }
 
-// ListCustomTools returns only the user-defined (system=false) tools.
+// ListCustomTools returns all DB-backed executable/shell tools (both user-defined
+// and system-promoted rl_* tools, i.e. anything other than Go-builtin tools).
 func (d *DB) ListCustomTools() ([]*Tool, error) {
-	rows, err := d.Query(`SELECT ` + toolCols + ` FROM tools WHERE system=false ORDER BY key`)
+	rows, err := d.Query(`SELECT ` + toolCols + ` FROM tools WHERE system=false OR kind IN ('shell','command','script','http') ORDER BY key`)
 	if err != nil {
 		return nil, err
 	}

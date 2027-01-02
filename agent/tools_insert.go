@@ -645,6 +645,9 @@ func (t *ToolSet) listAssets() actool.CoreTool {
 			if err != nil {
 				return actool.Errorf("DSL error: " + err.Error()), nil
 			}
+			if assets == nil {
+				assets = []*db.Asset{}
+			}
 			return jsonResult(map[string]any{
 				"count":  len(assets),
 				"assets": assets,
