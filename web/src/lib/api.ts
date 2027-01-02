@@ -998,7 +998,7 @@ export const api = {
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = objectUrl;
-    a.download = "artex-traffic.har";
+    a.download = "redloop-traffic.har";
     document.body.appendChild(a);
     a.click();
     a.remove();
